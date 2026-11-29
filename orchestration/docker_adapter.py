@@ -106,6 +106,13 @@ class DockerEDAAdapter:
                     })
         return artifacts
 
+    @staticmethod
+    def _translate_native_arg(arg: str, abs_work_dir: str, abs_pdk_dir: str) -> str:
+        """Single-pass translation of /workspace and /pdk container paths without double-replacing."""
+        def _repl(m: re.Match) -> str:
+            return abs_work_dir if m.group(1) == "/workspace" else abs_pdk_dir
+        return re.sub(r"(?:^|(?<=[=\s:]))(/workspace|/pdk)(?=/|$)", _repl, arg)
+
     def run_container_tool(
         self,
         tool_name: str,
@@ -134,22 +141,16 @@ class DockerEDAAdapter:
         target_image = image or self.image_name
         if avail.get("mode") == "native_linux":
             target_image = "native-linux"
-            translated_cmd = []
-            for idx, arg in enumerate(command):
-                if idx == 0 and entrypoint:
-                    arg = entrypoint
-                arg = arg.replace("/workspace/", f"{abs_work_dir}/").replace("/workspace", abs_work_dir)
-                arg = arg.replace("/pdk/", f"{abs_pdk_dir}/").replace("/pdk", abs_pdk_dir)
-                translated_cmd.append(arg)
             if entrypoint and (not command or command[0] != entrypoint):
-                # If caller passed entrypoint + args, ensure entrypoint resolves on PATH (e.g. /usr/local/bin/openroad)
                 exe = shutil.which(os.path.basename(entrypoint)) or shutil.which(entrypoint) or entrypoint
-                translated_cmd = [exe] + [
-                    a.replace("/workspace/", f"{abs_work_dir}/").replace("/workspace", abs_work_dir)
-                     .replace("/pdk/", f"{abs_pdk_dir}/").replace("/pdk", abs_pdk_dir)
-                    for a in command
-                ]
-            docker_cmd = translated_cmd
+                docker_cmd = [exe] + [self._translate_native_arg(a, abs_work_dir, abs_pdk_dir) for a in command]
+            else:
+                translated_cmd = []
+                for idx, arg in enumerate(command):
+                    if idx == 0 and entrypoint:
+                        arg = shutil.which(os.path.basename(entrypoint)) or shutil.which(entrypoint) or entrypoint
+                    translated_cmd.append(self._translate_native_arg(arg, abs_work_dir, abs_pdk_dir))
+                docker_cmd = translated_cmd
         else:
             docker_cmd = [
                 DOCKER_EXE, "run", "--rm",
