@@ -131,7 +131,9 @@ class DockerEDAAdapter:
         start_time = time.time()
         abs_work_dir = os.path.abspath(work_dir).replace("\\", "/")
         abs_pdk_dir = PDK_DIR.replace("\\", "/")
+        target_image = image or self.image_name
         if avail.get("mode") == "native_linux":
+            target_image = "native-linux"
             translated_cmd = []
             for idx, arg in enumerate(command):
                 if idx == 0 and entrypoint:
@@ -149,7 +151,6 @@ class DockerEDAAdapter:
                 ]
             docker_cmd = translated_cmd
         else:
-            target_image = image or self.image_name
             docker_cmd = [
                 DOCKER_EXE, "run", "--rm",
                 "-v", f"{abs_work_dir}:/workspace",
