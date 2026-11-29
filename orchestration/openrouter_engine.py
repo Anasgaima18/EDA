@@ -138,22 +138,32 @@ class OpenRouterAIEngine:
                 return False, f"Simulation timed out ({exc.cmd[0]}): keep memory arrays compact (<= 64 words) and ensure testbench calls $finish."
 
     def _verify_spice_with_ngspice(self, spice_code: str) -> Tuple[bool, str]:
-        """Runs a fast NGSpice-42 pre-check inside scl-eda-tools Docker if available."""
+        """Runs a fast NGSpice-42 pre-check natively on Linux or inside scl-eda-tools Docker."""
         import shutil
         pdk_models = os.path.join(os.path.dirname(os.path.dirname(__file__)), "pdk", "scl120", "scl120_models.sp")
         with tempfile.TemporaryDirectory() as tmp:
             if os.path.exists(pdk_models):
                 shutil.copy2(pdk_models, os.path.join(tmp, "scl120_models.sp"))
             cir_path = os.path.join(tmp, "circuit.cir")
+            native_ngspice = shutil.which("ngspice")
+            spice_to_run = spice_code
+            if native_ngspice and os.name != "nt":
+                spice_to_run = spice_to_run.replace("/workspace/scl120_models.sp", os.path.join(tmp, "scl120_models.sp"))
             with open(cir_path, "w", encoding="utf-8") as f:
-                f.write(spice_code)
+                f.write(spice_to_run)
             try:
-                res = subprocess.run(
-                    ["docker", "run", "--rm", "-v", f"{os.path.abspath(tmp)}:/workspace", "-w", "/workspace", "scl-eda-tools:latest", "ngspice", "-b", "-o", "sim.log", "circuit.cir"],
-                    capture_output=True, text=True, timeout=25
-                )
+                if native_ngspice and os.name != "nt":
+                    res = subprocess.run(
+                        [native_ngspice, "-b", "-o", "sim.log", "circuit.cir"],
+                        cwd=tmp, capture_output=True, text=True, timeout=25
+                    )
+                else:
+                    res = subprocess.run(
+                        ["docker", "run", "--rm", "-v", f"{os.path.abspath(tmp)}:/workspace", "-w", "/workspace", "scl-eda-tools:latest", "ngspice", "-b", "-o", "sim.log", "circuit.cir"],
+                        capture_output=True, text=True, timeout=25
+                    )
             except FileNotFoundError:
-                return True, "Docker not found; skipped NGSpice pre-check"
+                return True, "NGSpice/Docker not found; skipped NGSpice pre-check"
             except subprocess.TimeoutExpired:
                 return False, "NGSpice-42 simulation timed out."
             log_path = os.path.join(tmp, "sim.log")
@@ -178,7 +188,7 @@ Design the requested digital hardware block from scratch:
 2. Do NOT use `initial` blocks inside the synthesizable DUT module. Keep all `initial` blocks inside the testbench only.
 3. Keep arrays/memories compact so Yosys + OpenROAD P&R map cleanly to SCL 1.2um standard cells.
 4. Write a COMPLETE self-checking Verilog testbench (`tb_<top_module>`) that includes `$dumpfile("sim.vcd");`, `$dumpvars(0, tb_<top_module>);`, tests functional vectors, prints `[TB SUCCESS] Simulation finished cleanly`, and calls `$finish;`.
-5. The testbench is a separate module scope: declare any opcodes/constants used in the testbench inside `tb_<top_module>` too (never reference DUT `localparam` names from the testbench). Declare all DUT input drivers in the testbench as `reg` and DUT outputs as `wire`. For CPUs/FSMs, keep the ISA clean and deterministic (e.g. 6-8 core instructions with a `halt`/`done` output, exact 16-bit instruction concatenations with zero width mismatch), and have the testbench wait for `halt`/`done` (with a cycle timeout) before checking final outputs.
+5. The testbench is a separate module scope: declare any opcodes/constants used in the testbench inside `tb_<top_module>` too (never reference DUT `localparam` names from the testbench). Declare all DUT input drivers in the testbench as `reg` and DUT outputs as `wire`. Match reset polarity (`rst` active-high vs `rst_n` active-low) identically between DUT and testbench, drive `start` cleanly for >= 1 full clock cycle, and when polling `done`/`halt`, use a generous timeout (`>= 1000` cycles) checking on `posedge`/`negedge` so a 1-cycle `done` pulse is never missed. For CPUs/FSMs, keep the ISA clean and deterministic (e.g. 6-8 core instructions with a `halt`/`done` output, exact 16-bit instruction concatenations with zero width mismatch).
 
 Output ONLY these exact tagged sections (no JSON-escaping of Verilog needed):
 <summary>Concise engineering summary of the synthesized module, ports, and verification vectors.</summary>
