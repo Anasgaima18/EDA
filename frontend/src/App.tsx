@@ -148,7 +148,8 @@ export default function App() {
   const initProject = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams(window.location.search);
+      const searchQuery = window.location.search || (window.location.hash.includes('?') ? '?' + window.location.hash.split('?')[1] : '');
+      const params = new URLSearchParams(searchQuery);
       const urlProjectId = params.get('projectId');
       let data: any = null;
       if (urlProjectId) {

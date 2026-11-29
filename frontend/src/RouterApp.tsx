@@ -10,28 +10,41 @@ import { AdminPage } from './pages/AdminPage';
 import App from './App';
 
 function normalizePath(pathname: string): string {
-  if (!pathname || pathname === '/') return '/';
-  if (pathname.startsWith('/auth')) return '/auth';
-  if (pathname.startsWith('/dashboard')) return '/dashboard';
-  if (pathname.startsWith('/docs')) return '/docs';
-  if (pathname.startsWith('/admin')) return '/admin';
-  if (pathname.startsWith('/workspace')) return '/workspace';
+  const clean = pathname.split('?')[0];
+  if (!clean || clean === '/') return '/';
+  if (clean.startsWith('/auth')) return '/auth';
+  if (clean.startsWith('/dashboard')) return '/dashboard';
+  if (clean.startsWith('/docs')) return '/docs';
+  if (clean.startsWith('/admin')) return '/admin';
+  if (clean.startsWith('/workspace')) return '/workspace';
   return '/';
+}
+
+function getActivePath(): string {
+  if (window.location.hash && window.location.hash.startsWith('#/')) {
+    return normalizePath(window.location.hash.slice(1));
+  }
+  return normalizePath(window.location.pathname);
 }
 
 const RouterView: React.FC = () => {
   const { user, loading, logout } = useAuth();
-  const [path, setPath] = useState<string>(() => normalizePath(window.location.pathname));
+  const [path, setPath] = useState<string>(() => getActivePath());
 
   useEffect(() => {
-    const onPop = () => setPath(normalizePath(window.location.pathname));
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    const syncRoute = () => setPath(getActivePath());
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
   }, []);
 
   const navigate = (target: string) => {
-    window.history.pushState({}, '', target);
-    setPath(normalizePath(target.split('?')[0]));
+    const normalized = target.startsWith('/') ? target : `/${target}`;
+    window.location.hash = `#${normalized}`;
+    setPath(normalizePath(normalized));
     window.scrollTo(0, 0);
   };
 
