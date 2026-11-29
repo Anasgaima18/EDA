@@ -39,7 +39,7 @@ RUN pip3 install --no-cache-dir --break-system-packages -r backend/requirements.
 # 4. Build React + Vite production frontend
 COPY frontend/package.json frontend/pnpm-lock.yaml* frontend/
 WORKDIR /app/frontend
-RUN pnpm install --frozen-lockfile || pnpm install
+RUN pnpm config set dangerously-allow-all-builds true && (pnpm install --frozen-lockfile || pnpm install)
 COPY frontend/ .
 RUN pnpm build
 
