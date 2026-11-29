@@ -77,6 +77,30 @@ def _user_payload(user) -> dict:
 def auth_signup(creds: AuthCredentials):
     email = creds.email.strip()
     full_name = (creds.full_name or "").strip()
+    if os.environ.get("SUPABASE_SERVICE_ROLE_KEY"):
+        try:
+            admin_sb = _admin_client()
+            admin_sb.auth.admin.create_user({
+                "email": email,
+                "password": creds.password,
+                "email_confirm": True,
+                "user_metadata": {"full_name": full_name or email.split("@")[0], "role": "engineer"},
+                "app_metadata": {"role": "engineer"},
+            })
+            sb = _auth_client()
+            login_res = sb.auth.sign_in_with_password({"email": email, "password": creds.password})
+            if not login_res.session or not login_res.user:
+                raise HTTPException(status_code=400, detail="Account created, please sign in.")
+            return {
+                "user": _user_payload(login_res.user),
+                "access_token": login_res.session.access_token,
+                "requires_email_confirmation": False,
+            }
+        except HTTPException:
+            raise
+        except Exception as admin_exc:
+            raise HTTPException(status_code=400, detail=str(admin_exc))
+
     try:
         sb = _auth_client()
         payload = {"email": email, "password": creds.password}
@@ -91,27 +115,7 @@ def auth_signup(creds: AuthCredentials):
             "requires_email_confirmation": session is None
         }
     except Exception as exc:
-        err_str = str(exc)
-        if "rate limit" in err_str.lower() and os.environ.get("SUPABASE_SERVICE_ROLE_KEY"):
-            try:
-                admin_sb = _admin_client()
-                admin_sb.auth.admin.create_user({
-                    "email": email,
-                    "password": creds.password,
-                    "email_confirm": True,
-                    "user_metadata": {"full_name": full_name, "role": "engineer"},
-                    "app_metadata": {"role": "engineer"},
-                })
-                sb = _auth_client()
-                login_res = sb.auth.sign_in_with_password({"email": email, "password": creds.password})
-                return {
-                    "user": _user_payload(login_res.user),
-                    "access_token": login_res.session.access_token if login_res.session else None,
-                    "requires_email_confirmation": False,
-                }
-            except Exception as admin_exc:
-                raise HTTPException(status_code=400, detail=str(admin_exc))
-        raise HTTPException(status_code=400, detail=err_str)
+        raise HTTPException(status_code=400, detail=str(exc))
 
 @app.post("/api/auth/login")
 def auth_login(creds: AuthCredentials):
