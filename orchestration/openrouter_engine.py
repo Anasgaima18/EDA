@@ -350,8 +350,8 @@ Output ONLY these exact tagged sections:
                                     yield {"type": "thinking", "delta": reasoning_delta}
                                 if content_delta:
                                     raw_content += content_delta
-                                    if len(raw_content) % 160 < len(content_delta):
-                                        yield {"type": "thinking", "delta": f"\n[Streaming RTL... {len(raw_content)} chars]"}
+                                    if len(raw_content) % 600 < len(content_delta):
+                                        yield {"type": "step", "id": "llm", "status": "running", "title": f"Synthesizing {'Verilog RTL & Testbench' if workflow_type=='digital' else 'NGSpice .cir netlist'} ({len(raw_content):,} chars)..."}
                             except Exception:
                                 continue
 
