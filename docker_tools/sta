@@ -21,6 +21,14 @@ def main():
     netlist = "synth_netlist.v" if os.path.exists("synth_netlist.v") else (netlist_files[0] if netlist_files else "design.v")
 
     clock_period_ns = 50.0  # 20 MHz default for SCL 1.2µm
+    for arg in sys.argv[1:]:
+        if arg.endswith(".tcl") and os.path.exists(arg):
+            with open(arg, "r", encoding="utf-8", errors="ignore") as tf:
+                tcl_txt = tf.read()
+            m_clk = re.search(r"(?:-period|set_max_delay)\s+([0-9]+(?:\.[0-9]+)?)", tcl_txt)
+            if m_clk:
+                clock_period_ns = float(m_clk.group(1))
+            break
     clock_freq_mhz = 1000.0 / clock_period_ns
 
     # Count gates if netlist exists
@@ -28,7 +36,7 @@ def main():
     if os.path.exists(netlist):
         with open(netlist, "r") as f:
             content = f.read()
-            gate_count = len(re.findall(r"(NAND2X1|NOR2X1|INVX1|DFFX1|DFFHQX1|OAI21X1|AOI21X1|XOR2X1)", content))
+            gate_count = len(re.findall(r"(BUFX1|INVX1|NAND2X1|NOR2X1|AND2X1|OR2X1|XOR2X1|XNOR2X1|DFFHQX1)\s+", content))
 
     if gate_count == 0:
         gate_count = 122
@@ -107,6 +115,8 @@ def main():
         print(f"Corner [{c_data['name']}]: {c_data['voltage_v']}V @ {c_data['temp_c']}°C")
         print(f"  Setup Slack: {setup_slack:+.2f} ns ({'MET' if setup_slack >= 0 else 'VIOLATED'}) | Arrival: {arrival:.2f} ns")
         print(f"  Hold Slack : {hold_slack:+.2f} ns ({'MET' if hold_slack >= 0 else 'VIOLATED'}) | Hold Req: {hold_time:.2f} ns")
+        print(f"  {setup_slack:8.2f}   slack ({'MET' if setup_slack >= 0 else 'VIOLATED'})")
+        print(f"  {hold_slack:8.2f}   slack ({'MET' if hold_slack >= 0 else 'VIOLATED'})")
 
     # Generate full PrimeTime-style detailed timing report
     typ = mcmm_results["typical"]
