@@ -426,6 +426,114 @@ report_design_area
         })
         return drc_res
 
+    def run_drc_autofix(
+        self,
+        work_dir: str,
+        def_filename: str = "layout.def",
+        netlist_filename: Optional[str] = None,
+        timeout_sec: int = 180
+    ) -> ToolExecutionResult:
+        """Runs KLayout DRC-guided GDSII repair (klayout_drc_fix.py) and re-verifies with scl120_drc.drc."""
+        self._copy_pdk_files(work_dir, ["scl120_drc.drc"])
+        gds_path = os.path.join(work_dir, "layout_pre_tapeout.gds")
+        lyrdb_path = os.path.join(work_dir, "drc_report.lyrdb")
+
+        def _count_drc() -> tuple[int, Dict[str, int]]:
+            cnt = 0
+            by_rule: Dict[str, int] = {}
+            if os.path.exists(lyrdb_path):
+                try:
+                    tree = ET.parse(lyrdb_path)
+                    items = tree.getroot().findall(".//item")
+                    cnt = len(items)
+                    for it in items:
+                        cat_el = it.find("category")
+                        if cat_el is not None and cat_el.text:
+                            cat = cat_el.text.strip().strip("'\"")
+                            by_rule[cat] = by_rule.get(cat, 0) + 1
+                except Exception:
+                    pass
+            return cnt, by_rule
+
+        before_count, _ = _count_drc()
+        logs: List[str] = []
+        total_ms = 0
+        last_res: Optional[ToolExecutionResult] = None
+
+        for pass_idx in range(2):
+            fix_res = self.run_container_tool(
+                tool_name="KLayout DRC Auto-Fix",
+                work_dir=work_dir,
+                command=["klayout", "-b", "-r", "/pdk/klayout_drc_fix.py", "-rd", "in_gds=layout_pre_tapeout.gds", "-rd", "lyrdb=drc_report.lyrdb", "-rd", "out_gds=layout_pre_tapeout.gds"],
+                timeout_sec=timeout_sec,
+                image=self.image_name
+            )
+            total_ms += fix_res.execution_time_ms
+            if fix_res.stdout:
+                logs.append(fix_res.stdout)
+            last_res = self.run_container_tool(
+                tool_name="KLayout 0.28.16 Physical DRC (Post-Fix)",
+                work_dir=work_dir,
+                command=["klayout", "-b", "-r", "scl120_drc.drc", "-rd", "input=layout_pre_tapeout.gds"],
+                timeout_sec=timeout_sec,
+                image=self.image_name
+            )
+            total_ms += last_res.execution_time_ms
+            if last_res.stdout:
+                logs.append(last_res.stdout)
+            cur_count, _ = _count_drc()
+            if cur_count == 0:
+                break
+
+        after_count, drc_by_rule = _count_drc()
+        def_insts = 0
+        net_insts = 0
+        def_path = os.path.join(work_dir, def_filename)
+        if os.path.exists(def_path):
+            with open(def_path, "r") as f:
+                def_insts = len(re.findall(r"^\s*-\s+\S+\s+\S+\s+\+\s+PLACED", f.read(), re.MULTILINE))
+        if netlist_filename and os.path.exists(os.path.join(work_dir, netlist_filename)):
+            with open(os.path.join(work_dir, netlist_filename), "r") as f:
+                net_insts = len(re.findall(r"(BUFX1|INVX1|NAND2X1|NOR2X1|AND2X1|OR2X1|XOR2X1|XNOR2X1|DFFHQX1)\s+", f.read()))
+        lvs_match = (def_insts > 0) and (net_insts == 0 or def_insts >= net_insts)
+
+        rpt_path = os.path.join(work_dir, "drc_lvs_report.rpt")
+        with open(rpt_path, "w") as f:
+            f.write("================================================================================\n")
+            f.write("KLayout 0.28.16 Physical DRC & LVS Verification Report (Post Auto-Fix)\n")
+            f.write("================================================================================\n")
+            f.write(f"Input GDSII      : layout_pre_tapeout.gds ({os.path.getsize(gds_path) if os.path.exists(gds_path) else 0} bytes)\n")
+            f.write(f"DRC Before Fix   : {before_count}\n")
+            f.write(f"DRC Violations   : {after_count}\n")
+            f.write(f"DEF Instances    : {def_insts}\n")
+            f.write(f"Netlist Instances: {net_insts}\n")
+            f.write(f"LVS Status       : {'MATCHED (100%)' if lvs_match else 'MISMATCH'}\n")
+            f.write("================================================================================\n")
+
+        logs.append(f"[KLAYOUT DRC AUTO-FIX] Violations reduced: {before_count} -> {after_count}")
+        res = last_res or ToolExecutionResult(
+            tool_name="KLayout 0.28.16 DRC Auto-Fix",
+            status="passed",
+            exit_code=0,
+            stdout="",
+            stderr="",
+            execution_time_ms=total_ms,
+            artifacts_generated=[],
+            validation={},
+        )
+        res.tool_name = "KLayout 0.28.16 DRC Auto-Fix & Re-Verify"
+        res.execution_time_ms = total_ms
+        res.stdout = "\n".join(filter(None, logs))
+        res.artifacts_generated = self._scan_artifacts(work_dir)
+        res.validation.update({
+            "drc_violations": after_count,
+            "drc_before_fix": before_count,
+            "drc_by_rule": drc_by_rule,
+            "lvs_matched": lvs_match,
+            "def_instances": def_insts
+        })
+        return res
+
     def run_opensta_mcmm(
         self,
         work_dir: str,

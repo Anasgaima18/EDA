@@ -457,6 +457,34 @@ export default function App() {
     return finalProject;
   };
 
+  const handleFixDrc = async () => {
+    if (!project || executing || runningAll) return;
+    setExecuting(true);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/fix-drc`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `DRC Auto-Fix failed (${res.status})`);
+      }
+      const data = await res.json();
+      setProject(data);
+      const latestRun = data.runs?.find((r: Run) => r.stage_number === 5);
+      const afterCount = latestRun?.validation?.drc_violations;
+      if (afterCount === 0) {
+        toast.success('DRC Auto-Fix complete: 0 violations!');
+      } else {
+        toast.success(`DRC Auto-Fix complete: ${afterCount ?? '?'} violations remaining`);
+      }
+    } catch (e: any) {
+      toast.error(e.message || 'DRC Auto-Fix failed');
+    } finally {
+      setExecuting(false);
+    }
+  };
+
   const runStage = async (stageNum: number) => {
     if (!project || executing || runningAll) return;
     const prereqErr = getStagePrerequisiteError(stageNum);
@@ -1418,7 +1446,18 @@ export default function App() {
                         )}
                       </div>
                       <div className="text-sm font-bold text-zinc-100 mt-2">11/11 SCL Mask Layers</div>
-                      <div className="text-[10px] text-zinc-500 mt-0.5">KLayout 11-mask SCL 1.2µm deck</div>
+                      <div className="flex items-center justify-between mt-0.5">
+                        <span className="text-[10px] text-zinc-500">KLayout 11-mask SCL 1.2µm deck</span>
+                        {stageRun && !drcClean && (
+                          <button
+                            onClick={handleFixDrc}
+                            disabled={executing || runningAll}
+                            className="px-2 py-0.5 rounded bg-red-600/20 hover:bg-red-600/40 text-red-300 border border-red-700/60 text-[10px] font-semibold transition-colors disabled:opacity-50"
+                          >
+                            {executing ? 'Fixing...' : 'Auto-Fix DRC'}
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className={`bg-zinc-900 border rounded-lg p-3 ${

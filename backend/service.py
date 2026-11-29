@@ -1766,3 +1766,65 @@ quit
             if ev is None:
                 break
             yield f"data: {json.dumps(ev)}\n\n"
+
+
+    def fix_drc(self, project_id: str) -> Dict[str, Any]:
+        """Runs KLayout DRC-guided GDSII repair on the latest Stage 5 GDSII and re-verifies DRC/LVS."""
+        proj = db_get_project(project_id)
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+
+        existing_arts = db_list_artifacts(project_id)
+        gds_art = next((a for a in reversed(existing_arts) if a["name"] == "layout_pre_tapeout.gds"), None)
+        lyrdb_art = next((a for a in reversed(existing_arts) if a["name"] == "drc_report.lyrdb"), None)
+        def_art = next((a for a in reversed(existing_arts) if a["name"] == "layout.def"), None)
+        netlist_art = next((a for a in reversed(existing_arts) if a["name"].endswith("_synth_scl120.v")), None)
+
+        if not gds_art or not os.path.exists(gds_art["path"]):
+            raise HTTPException(status_code=400, detail="Run Stage 5 first to generate layout_pre_tapeout.gds before auto-fixing DRC.")
+
+        run_id = str(uuid.uuid4())
+        now_str = datetime.utcnow().isoformat()
+        work_dir = os.path.join(ARTIFACTS_DIR, f"project_{project_id}", f"run_{run_id}")
+        os.makedirs(work_dir, exist_ok=True)
+
+        shutil.copy2(gds_art["path"], os.path.join(work_dir, "layout_pre_tapeout.gds"))
+        if lyrdb_art and os.path.exists(lyrdb_art["path"]):
+            shutil.copy2(lyrdb_art["path"], os.path.join(work_dir, "drc_report.lyrdb"))
+        if def_art and os.path.exists(def_art["path"]):
+            shutil.copy2(def_art["path"], os.path.join(work_dir, "layout.def"))
+        netlist_name = None
+        if netlist_art and os.path.exists(netlist_art["path"]):
+            netlist_name = netlist_art["name"]
+            shutil.copy2(netlist_art["path"], os.path.join(work_dir, netlist_name))
+
+        res = self.docker_adapter.run_drc_autofix(work_dir, "layout.def", netlist_name)
+        db_insert_stage_run(
+            run_id=run_id,
+            project_id=project_id,
+            stage_number=5,
+            stage_name="Physical Design & Layout (DRC/LVS)",
+            tool_name=res.tool_name,
+            tool_version=res.tool_version,
+            status=res.status,
+            exit_code=res.exit_code,
+            stdout=res.stdout,
+            stderr=res.stderr,
+            execution_time_ms=res.execution_time_ms,
+            validation=res.validation,
+            created_at=now_str,
+        )
+        for a in res.artifacts_generated:
+            db_insert_artifact(
+                artifact_id=str(uuid.uuid4()),
+                run_id=run_id,
+                project_id=project_id,
+                stage_number=5,
+                name=a["name"],
+                artifact_type=a["type"],
+                path=a["path"],
+                size_bytes=a["size_bytes"],
+                sha256=a["sha256"],
+                created_at=now_str,
+            )
+        return self.get_project_details(project_id)
