@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import time
 from typing import Dict, Any, List
@@ -15,7 +16,7 @@ class NGSpiceAdapter:
         log_out = os.path.join(work_dir, "simulation.log")
 
         # Check if native ngspice or docker ngspice is available
-        has_native = subprocess.run(["where.exe", "ngspice"], capture_output=True, text=True).returncode == 0
+        has_native = bool(shutil.which("ngspice"))
 
         if has_native:
             cmd = ["ngspice", "-b", "-r", raw_out, "-o", log_out, spice_netlist_path]

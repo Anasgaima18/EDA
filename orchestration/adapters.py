@@ -192,7 +192,12 @@ class YosysSynthesisAdapter:
     def run_synthesis(self, work_dir: str, verilog_files: List[str], top_module: str, timeout_sec: int = 120) -> ToolExecutionResult:
         import shutil
         avail = self.check_availability()
-        docker_ok = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=5).returncode == 0
+        docker_ok = False
+        if shutil.which("docker"):
+            try:
+                docker_ok = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=5).returncode == 0
+            except Exception:
+                docker_ok = False
         if not avail["available"] and not docker_ok:
             return ToolExecutionResult(
                 tool_name="Yosys",

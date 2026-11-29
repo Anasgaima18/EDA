@@ -140,8 +140,8 @@ class DockerEDAAdapter:
                 arg = arg.replace("/pdk/", f"{abs_pdk_dir}/").replace("/pdk", abs_pdk_dir)
                 translated_cmd.append(arg)
             if entrypoint and (not command or command[0] != entrypoint):
-                # If caller passed entrypoint + args, ensure entrypoint is executable
-                exe = shutil.which(entrypoint) or entrypoint
+                # If caller passed entrypoint + args, ensure entrypoint resolves on PATH (e.g. /usr/local/bin/openroad)
+                exe = shutil.which(os.path.basename(entrypoint)) or shutil.which(entrypoint) or entrypoint
                 translated_cmd = [exe] + [
                     a.replace("/workspace/", f"{abs_work_dir}/").replace("/workspace", abs_work_dir)
                      .replace("/pdk/", f"{abs_pdk_dir}/").replace("/pdk", abs_pdk_dir)
@@ -571,6 +571,16 @@ report_checks -path_delay {delay_mode} -fields {{slew cap input_pins}}
     ) -> ToolExecutionResult:
         """Runs real NGSpice-42 simulation with SCL 1.2um BSIM/Level-3 device models."""
         self._copy_pdk_files(work_dir, ["scl120_models.sp"])
+        spice_path = os.path.join(work_dir, spice_filename)
+        if os.path.exists(spice_path) and os.name != "nt" and not os.path.exists("/workspace/scl120_models.sp"):
+            try:
+                with open(spice_path, "r", encoding="utf-8", errors="ignore") as sf:
+                    sp_txt = sf.read()
+                if "/workspace/scl120_models.sp" in sp_txt:
+                    with open(spice_path, "w", encoding="utf-8") as sf:
+                        sf.write(sp_txt.replace("/workspace/scl120_models.sp", "scl120_models.sp"))
+            except Exception:
+                pass
         res = self.run_container_tool(
             tool_name="NGSpice-42 (SCL 1.2µm Analog Simulation)",
             work_dir=work_dir,
