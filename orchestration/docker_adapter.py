@@ -471,13 +471,14 @@ report_checks -path_delay {delay_mode} -fields {{slew cap input_pins}}
             with open(os.path.join(work_dir, tcl_name), "w", newline="\n") as f:
                 f.write(tcl_content)
 
+            is_native_linux = self.check_availability().get("mode") == "native_linux"
             r = self.run_container_tool(
                 tool_name=f"OpenSTA ({c_key})",
                 work_dir=work_dir,
                 command=["-exit", tcl_name],
                 timeout_sec=timeout_sec,
                 image=self.orfs_image,
-                entrypoint="/OpenROAD-flow-scripts/tools/install/OpenROAD/bin/openroad"
+                entrypoint="sta" if is_native_linux else "/OpenROAD-flow-scripts/tools/install/OpenROAD/bin/openroad"
             )
             total_ms += r.execution_time_ms
             if r.status != "passed":
