@@ -461,18 +461,12 @@ export default function App() {
     if (!project || executing || runningAll) return;
     setExecuting(true);
     try {
-      const res = await fetch(`/api/projects/${project.id}/fix-drc`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || `DRC Auto-Fix failed (${res.status})`);
-      }
-      const data = await res.json();
+      const data = await consumeStageSseStream(`/api/projects/${project.id}/fix-drc/stream`, {});
+      if (!data) return;
       setProject(data);
       const latestRun = data.runs?.find((r: Run) => r.stage_number === 5);
-      const afterCount = latestRun?.validation?.drc_violations;
+      const valObj: any = typeof latestRun?.validation === 'string' ? JSON.parse(latestRun.validation) : latestRun?.validation;
+      const afterCount = valObj?.drc_violations;
       if (afterCount === 0) {
         toast.success('DRC Auto-Fix complete: 0 violations!');
       } else {

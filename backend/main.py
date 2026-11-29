@@ -362,6 +362,15 @@ def fix_project_drc(project_id: str, user=Depends(require_user)):
     _verify_project_access(project_id, user)
     return service.fix_drc(project_id)
 
+@app.post("/api/projects/{project_id}/fix-drc/stream")
+def fix_project_drc_stream(project_id: str, user=Depends(require_user)):
+    _verify_project_access(project_id, user)
+    return StreamingResponse(
+        service.fix_drc_stream(project_id),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
 @app.post("/api/projects/{project_id}/upload")
 async def upload_project_design(
     project_id: str,

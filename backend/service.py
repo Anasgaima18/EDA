@@ -1829,3 +1829,34 @@ quit
                 created_at=now_str,
             )
         return self.get_project_details(project_id)
+
+    def fix_drc_stream(self, project_id: str):
+        """SSE generator streaming live step status and KLayout DRC Auto-Fix logs."""
+        from orchestration.docker_adapter import set_docker_log_callback
+        q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
+        yield f"data: {json.dumps({'type': 'step', 'id': 'drc_prep', 'title': 'Loading Stage 5 GDSII & drc_report.lyrdb', 'status': 'running'})}\n\n"
+
+        def _worker():
+            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            try:
+                q.put({"type": "step", "id": "drc_prep", "title": "Loading Stage 5 GDSII & drc_report.lyrdb", "status": "done"})
+                q.put({"type": "step", "id": "drc_fix", "title": "Running KLayout DRC-guided geometric repair & re-verification", "status": "running"})
+                res = self.fix_drc(project_id)
+                latest_run = next((r for r in res.get("runs", []) if r["stage_number"] == 5), None)
+                ok = latest_run and latest_run.get("status") == "passed"
+                q.put({"type": "step", "id": "drc_fix", "title": "Running KLayout DRC-guided geometric repair & re-verification", "status": "done" if ok else "failed"})
+                q.put({"type": "done", "project": res})
+            except Exception as exc:
+                q.put({"type": "step", "id": "drc_fix", "title": "Running KLayout DRC-guided geometric repair & re-verification", "status": "failed"})
+                q.put({"type": "error", "message": str(exc)})
+            finally:
+                set_docker_log_callback(None)
+                q.put(None)
+
+        t = threading.Thread(target=_worker, daemon=True)
+        t.start()
+        while True:
+            ev = q.get()
+            if ev is None:
+                break
+            yield f"data: {json.dumps(ev)}\n\n"
