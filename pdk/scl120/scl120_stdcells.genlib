@@ -1,0 +1,8 @@
+# SCL 1.2um CMOS Standard Cell Genlib for Yosys ABC mapper
+GATE INVX1    450.00  Y=!A;                 PIN * INV 1 0.14 0.04 0.15 0.05
+GATE NAND2X1  660.00  Y=!(A*B);             PIN * INV 1 0.20 0.04 0.22 0.05
+GATE NOR2X1   660.00  Y=!(A+B);             PIN * INV 1 0.22 0.04 0.25 0.05
+GATE AND2X1   840.00  Y=(A*B);              PIN * NONINV 1 0.28 0.04 0.30 0.05
+GATE OR2X1    840.00  Y=(A+B);              PIN * NONINV 1 0.30 0.04 0.32 0.05
+GATE XOR2X1   960.00  Y=(A*!B+!A*B);        PIN * UNKNOWN 1 0.38 0.04 0.40 0.05
+GATE XNOR2X1  960.00  Y=!(A*!B+!A*B);       PIN * UNKNOWN 1 0.38 0.04 0.40 0.05

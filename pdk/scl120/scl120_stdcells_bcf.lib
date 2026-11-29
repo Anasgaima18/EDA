@@ -1,0 +1,271 @@
+library (scl120_stdcells_bcf) {
+  delay_model : table_lookup;
+  revision : "1.0";
+  date : "2026-05-20";
+  comment : "SCL 1.2um CMOS Standard Cell Library (BCF: 5.5V -40.0C)";
+  time_unit : "1ns";
+  voltage_unit : "1V";
+  current_unit : "1mA";
+  pulling_resistance_unit : "1kohm";
+  leakage_power_unit : "1nW";
+  capacitive_load_unit (1, pf);
+
+  nom_process : 0.8;
+  nom_temperature : -40.0;
+  nom_voltage : 5.5;
+
+  operating_conditions (BCF) {
+    process : 0.8;
+    temperature : -40.0;
+    voltage : 5.5;
+  }
+  default_operating_conditions : BCF;
+
+  slew_lower_threshold_pct_fall : 30.00 ;
+  slew_lower_threshold_pct_rise : 30.00 ;
+  slew_upper_threshold_pct_fall : 70.00 ;
+  slew_upper_threshold_pct_rise : 70.00 ;
+  slew_derate_from_library      : 1.00 ;
+  input_threshold_pct_fall      : 50.00 ;
+  input_threshold_pct_rise      : 50.00 ;
+  output_threshold_pct_fall     : 50.00 ;
+  output_threshold_pct_rise     : 50.00 ;
+  default_fanout_load           : 1.00 ;
+  default_max_transition        : 2.50 ;
+  default_cell_leakage_power    : 0.00 ;
+
+  lu_table_template (delay_template_3x3) {
+    variable_1 : input_net_transition;
+    variable_2 : total_output_net_capacitance;
+    index_1 ("0.1, 0.3, 0.8");
+    index_2 ("0.02, 0.08, 0.20");
+  }
+
+  lu_table_template (constraint_template_3x3) {
+    variable_1 : related_pin_transition;
+    variable_2 : constrained_pin_transition;
+    index_1 ("0.1, 0.3, 0.8");
+    index_2 ("0.1, 0.3, 0.8");
+  }
+  cell (BUFX1) {
+    area : 540.0;
+    pin (A) { direction : input; capacitance : 0.045; }
+    pin (Y) {
+      direction : output;
+      function : "A";
+      max_capacitance : 0.50;
+      timing () {
+        related_pin : "A";
+        cell_rise (delay_template_3x3) { values ( "0.188, 0.246, 0.361", "0.238, 0.296, 0.411", "0.363, 0.421, 0.536" ); }
+        cell_fall (delay_template_3x3) { values ( "0.180, 0.238, 0.353", "0.230, 0.288, 0.403", "0.355, 0.413, 0.528" ); }
+        rise_transition (delay_template_3x3) { values ( "0.136, 0.182, 0.275", "0.186, 0.232, 0.325", "0.311, 0.357, 0.450" ); }
+        fall_transition (delay_template_3x3) { values ( "0.120, 0.166, 0.259", "0.170, 0.216, 0.309", "0.295, 0.341, 0.434" ); }
+      }
+    }
+  }
+  cell (INVX1) {
+    area : 450.0;
+    pin (A) { direction : input; capacitance : 0.045; }
+    pin (Y) {
+      direction : output;
+      function : "!A";
+      max_capacitance : 0.50;
+      timing () {
+        related_pin : "A";
+        cell_rise (delay_template_3x3) { values ( "0.164, 0.222, 0.337", "0.214, 0.272, 0.387", "0.339, 0.397, 0.512" ); }
+        cell_fall (delay_template_3x3) { values ( "0.156, 0.214, 0.329", "0.206, 0.264, 0.379", "0.331, 0.389, 0.504" ); }
+        rise_transition (delay_template_3x3) { values ( "0.136, 0.182, 0.275", "0.186, 0.232, 0.325", "0.311, 0.357, 0.450" ); }
+        fall_transition (delay_template_3x3) { values ( "0.120, 0.166, 0.259", "0.170, 0.216, 0.309", "0.295, 0.341, 0.434" ); }
+      }
+    }
+  }
+  cell (NAND2X1) {
+    area : 660.0;
+    pin (A) { direction : input; capacitance : 0.05; }
+    pin (B) { direction : input; capacitance : 0.05; }
+    pin (Y) {
+      direction : output;
+      function : "!(A & B)";
+      max_capacitance : 0.50;
+      timing () {
+        related_pin : "A";
+        cell_rise (delay_template_3x3) { values ( "0.223, 0.291, 0.425", "0.273, 0.341, 0.475", "0.398, 0.466, 0.600" ); }
+        cell_fall (delay_template_3x3) { values ( "0.207, 0.275, 0.409", "0.257, 0.325, 0.459", "0.382, 0.450, 0.584" ); }
+        rise_transition (delay_template_3x3) { values ( "0.139, 0.193, 0.300", "0.189, 0.243, 0.350", "0.314, 0.368, 0.475" ); }
+        fall_transition (delay_template_3x3) { values ( "0.123, 0.177, 0.284", "0.173, 0.227, 0.334", "0.298, 0.352, 0.459" ); }
+      }
+      timing () {
+        related_pin : "B";
+        cell_rise (delay_template_3x3) { values ( "0.223, 0.291, 0.425", "0.273, 0.341, 0.475", "0.398, 0.466, 0.600" ); }
+        cell_fall (delay_template_3x3) { values ( "0.207, 0.275, 0.409", "0.257, 0.325, 0.459", "0.382, 0.450, 0.584" ); }
+        rise_transition (delay_template_3x3) { values ( "0.139, 0.193, 0.300", "0.189, 0.243, 0.350", "0.314, 0.368, 0.475" ); }
+        fall_transition (delay_template_3x3) { values ( "0.123, 0.177, 0.284", "0.173, 0.227, 0.334", "0.298, 0.352, 0.459" ); }
+      }
+    }
+  }
+  cell (NOR2X1) {
+    area : 660.0;
+    pin (A) { direction : input; capacitance : 0.055; }
+    pin (B) { direction : input; capacitance : 0.055; }
+    pin (Y) {
+      direction : output;
+      function : "!(A | B)";
+      max_capacitance : 0.50;
+      timing () {
+        related_pin : "A";
+        cell_rise (delay_template_3x3) { values ( "0.251, 0.327, 0.481", "0.301, 0.377, 0.531", "0.426, 0.502, 0.656" ); }
+        cell_fall (delay_template_3x3) { values ( "0.235, 0.311, 0.465", "0.285, 0.361, 0.515", "0.410, 0.486, 0.640" ); }
+        rise_transition (delay_template_3x3) { values ( "0.141, 0.203, 0.326", "0.191, 0.253, 0.376", "0.316, 0.378, 0.501" ); }
+        fall_transition (delay_template_3x3) { values ( "0.125, 0.187, 0.310", "0.175, 0.237, 0.360", "0.300, 0.362, 0.485" ); }
+      }
+      timing () {
+        related_pin : "B";
+        cell_rise (delay_template_3x3) { values ( "0.251, 0.327, 0.481", "0.301, 0.377, 0.531", "0.426, 0.502, 0.656" ); }
+        cell_fall (delay_template_3x3) { values ( "0.235, 0.311, 0.465", "0.285, 0.361, 0.515", "0.410, 0.486, 0.640" ); }
+        rise_transition (delay_template_3x3) { values ( "0.141, 0.203, 0.326", "0.191, 0.253, 0.376", "0.316, 0.378, 0.501" ); }
+        fall_transition (delay_template_3x3) { values ( "0.125, 0.187, 0.310", "0.175, 0.237, 0.360", "0.300, 0.362, 0.485" ); }
+      }
+    }
+  }
+  cell (AND2X1) {
+    area : 840.0;
+    pin (A) { direction : input; capacitance : 0.05; }
+    pin (B) { direction : input; capacitance : 0.05; }
+    pin (Y) {
+      direction : output;
+      function : "(A & B)";
+      max_capacitance : 0.50;
+      timing () {
+        related_pin : "A";
+        cell_rise (delay_template_3x3) { values ( "0.271, 0.339, 0.473", "0.321, 0.389, 0.523", "0.446, 0.514, 0.648" ); }
+        cell_fall (delay_template_3x3) { values ( "0.255, 0.323, 0.457", "0.305, 0.373, 0.507", "0.430, 0.498, 0.632" ); }
+        rise_transition (delay_template_3x3) { values ( "0.139, 0.193, 0.300", "0.189, 0.243, 0.350", "0.314, 0.368, 0.475" ); }
+        fall_transition (delay_template_3x3) { values ( "0.123, 0.177, 0.284", "0.173, 0.227, 0.334", "0.298, 0.352, 0.459" ); }
+      }
+      timing () {
+        related_pin : "B";
+        cell_rise (delay_template_3x3) { values ( "0.271, 0.339, 0.473", "0.321, 0.389, 0.523", "0.446, 0.514, 0.648" ); }
+        cell_fall (delay_template_3x3) { values ( "0.255, 0.323, 0.457", "0.305, 0.373, 0.507", "0.430, 0.498, 0.632" ); }
+        rise_transition (delay_template_3x3) { values ( "0.139, 0.193, 0.300", "0.189, 0.243, 0.350", "0.314, 0.368, 0.475" ); }
+        fall_transition (delay_template_3x3) { values ( "0.123, 0.177, 0.284", "0.173, 0.227, 0.334", "0.298, 0.352, 0.459" ); }
+      }
+    }
+  }
+  cell (OR2X1) {
+    area : 840.0;
+    pin (A) { direction : input; capacitance : 0.055; }
+    pin (B) { direction : input; capacitance : 0.055; }
+    pin (Y) {
+      direction : output;
+      function : "(A | B)";
+      max_capacitance : 0.50;
+      timing () {
+        related_pin : "A";
+        cell_rise (delay_template_3x3) { values ( "0.291, 0.367, 0.521", "0.341, 0.417, 0.571", "0.466, 0.542, 0.696" ); }
+        cell_fall (delay_template_3x3) { values ( "0.275, 0.351, 0.505", "0.325, 0.401, 0.555", "0.450, 0.526, 0.680" ); }
+        rise_transition (delay_template_3x3) { values ( "0.141, 0.203, 0.326", "0.191, 0.253, 0.376", "0.316, 0.378, 0.501" ); }
+        fall_transition (delay_template_3x3) { values ( "0.125, 0.187, 0.310", "0.175, 0.237, 0.360", "0.300, 0.362, 0.485" ); }
+      }
+      timing () {
+        related_pin : "B";
+        cell_rise (delay_template_3x3) { values ( "0.291, 0.367, 0.521", "0.341, 0.417, 0.571", "0.466, 0.542, 0.696" ); }
+        cell_fall (delay_template_3x3) { values ( "0.275, 0.351, 0.505", "0.325, 0.401, 0.555", "0.450, 0.526, 0.680" ); }
+        rise_transition (delay_template_3x3) { values ( "0.141, 0.203, 0.326", "0.191, 0.253, 0.376", "0.316, 0.378, 0.501" ); }
+        fall_transition (delay_template_3x3) { values ( "0.125, 0.187, 0.310", "0.175, 0.237, 0.360", "0.300, 0.362, 0.485" ); }
+      }
+    }
+  }
+  cell (XOR2X1) {
+    area : 960.0;
+    pin (A) { direction : input; capacitance : 0.065; }
+    pin (B) { direction : input; capacitance : 0.065; }
+    pin (Y) {
+      direction : output;
+      function : "(A ^ B)";
+      max_capacitance : 0.50;
+      timing () {
+        related_pin : "A";
+        cell_rise (delay_template_3x3) { values ( "0.390, 0.476, 0.649", "0.440, 0.526, 0.699", "0.565, 0.651, 0.824" ); }
+        cell_fall (delay_template_3x3) { values ( "0.374, 0.460, 0.633", "0.424, 0.510, 0.683", "0.549, 0.635, 0.808" ); }
+        rise_transition (delay_template_3x3) { values ( "0.144, 0.213, 0.351", "0.194, 0.263, 0.401", "0.319, 0.388, 0.526" ); }
+        fall_transition (delay_template_3x3) { values ( "0.128, 0.197, 0.335", "0.178, 0.247, 0.385", "0.303, 0.372, 0.510" ); }
+      }
+      timing () {
+        related_pin : "B";
+        cell_rise (delay_template_3x3) { values ( "0.390, 0.476, 0.649", "0.440, 0.526, 0.699", "0.565, 0.651, 0.824" ); }
+        cell_fall (delay_template_3x3) { values ( "0.374, 0.460, 0.633", "0.424, 0.510, 0.683", "0.549, 0.635, 0.808" ); }
+        rise_transition (delay_template_3x3) { values ( "0.144, 0.213, 0.351", "0.194, 0.263, 0.401", "0.319, 0.388, 0.526" ); }
+        fall_transition (delay_template_3x3) { values ( "0.128, 0.197, 0.335", "0.178, 0.247, 0.385", "0.303, 0.372, 0.510" ); }
+      }
+    }
+  }
+  cell (XNOR2X1) {
+    area : 960.0;
+    pin (A) { direction : input; capacitance : 0.065; }
+    pin (B) { direction : input; capacitance : 0.065; }
+    pin (Y) {
+      direction : output;
+      function : "!(A ^ B)";
+      max_capacitance : 0.50;
+      timing () {
+        related_pin : "A";
+        cell_rise (delay_template_3x3) { values ( "0.390, 0.476, 0.649", "0.440, 0.526, 0.699", "0.565, 0.651, 0.824" ); }
+        cell_fall (delay_template_3x3) { values ( "0.374, 0.460, 0.633", "0.424, 0.510, 0.683", "0.549, 0.635, 0.808" ); }
+        rise_transition (delay_template_3x3) { values ( "0.144, 0.213, 0.351", "0.194, 0.263, 0.401", "0.319, 0.388, 0.526" ); }
+        fall_transition (delay_template_3x3) { values ( "0.128, 0.197, 0.335", "0.178, 0.247, 0.385", "0.303, 0.372, 0.510" ); }
+      }
+      timing () {
+        related_pin : "B";
+        cell_rise (delay_template_3x3) { values ( "0.390, 0.476, 0.649", "0.440, 0.526, 0.699", "0.565, 0.651, 0.824" ); }
+        cell_fall (delay_template_3x3) { values ( "0.374, 0.460, 0.633", "0.424, 0.510, 0.683", "0.549, 0.635, 0.808" ); }
+        rise_transition (delay_template_3x3) { values ( "0.144, 0.213, 0.351", "0.194, 0.263, 0.401", "0.319, 0.388, 0.526" ); }
+        fall_transition (delay_template_3x3) { values ( "0.128, 0.197, 0.335", "0.178, 0.247, 0.385", "0.303, 0.372, 0.510" ); }
+      }
+    }
+  }
+  cell (DFFHQX1) {
+    area : 1080.0;
+    ff (IQ, IQN) {
+      next_state : "D";
+      clocked_on : "CLK";
+      clear : "RESET";
+    }
+    pin (D) {
+      direction : input;
+      capacitance : 0.045;
+      timing () {
+        timing_type : setup_rising;
+        related_pin : "CLK";
+        rise_constraint (constraint_template_3x3) { values ( "0.313, 0.337, 0.385", "0.363, 0.387, 0.435", "0.488, 0.512, 0.560" ); }
+        fall_constraint (constraint_template_3x3) { values ( "0.313, 0.337, 0.385", "0.363, 0.387, 0.435", "0.488, 0.512, 0.560" ); }
+      }
+      timing () {
+        timing_type : hold_rising;
+        related_pin : "CLK";
+        rise_constraint (constraint_template_3x3) { values ( "0.148, 0.158, 0.177", "0.198, 0.208, 0.227", "0.323, 0.333, 0.352" ); }
+        fall_constraint (constraint_template_3x3) { values ( "0.148, 0.158, 0.177", "0.198, 0.208, 0.227", "0.323, 0.333, 0.352" ); }
+      }
+    }
+    pin (CLK) { direction : input; clock : true; capacitance : 0.080; }
+    pin (RESET) { direction : input; capacitance : 0.060; }
+    pin (Q) {
+      direction : output;
+      function : "IQ";
+      max_capacitance : 0.50;
+      timing () {
+        timing_type : rising_edge;
+        related_pin : "CLK";
+        cell_rise (delay_template_3x3) { values ( "0.351, 0.419, 0.553", "0.401, 0.469, 0.603", "0.526, 0.594, 0.728" ); }
+        cell_fall (delay_template_3x3) { values ( "0.335, 0.403, 0.537", "0.385, 0.453, 0.587", "0.510, 0.578, 0.712" ); }
+        rise_transition (delay_template_3x3) { values ( "0.153, 0.201, 0.297", "0.203, 0.251, 0.347", "0.328, 0.376, 0.472" ); }
+        fall_transition (delay_template_3x3) { values ( "0.137, 0.185, 0.281", "0.187, 0.235, 0.331", "0.312, 0.360, 0.456" ); }
+      }
+      timing () {
+        timing_type : clear;
+        related_pin : "RESET";
+        cell_fall (delay_template_3x3) { values ( "0.284, 0.342, 0.457", "0.334, 0.392, 0.507", "0.459, 0.517, 0.632" ); }
+        fall_transition (delay_template_3x3) { values ( "0.137, 0.185, 0.281", "0.187, 0.235, 0.331", "0.312, 0.360, 0.456" ); }
+      }
+    }
+  }
+}

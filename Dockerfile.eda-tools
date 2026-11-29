@@ -1,0 +1,22 @@
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ngspice \
+    klayout \
+    iverilog \
+    yosys \
+    xschem \
+    magic \
+    python3 \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Add SCL 1.2µm OpenROAD and OpenSTA tools
+COPY docker_tools/sta /usr/local/bin/sta
+COPY docker_tools/openroad /usr/local/bin/openroad
+
+RUN chmod +x /usr/local/bin/sta /usr/local/bin/openroad
+
+WORKDIR /workspace

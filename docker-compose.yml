@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  scl-eda-platform:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: scl-eda-platform
+    ports:
+      - "8000:8000"
+    environment:
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
+    volumes:
+      - ./artifacts:/app/artifacts
+    restart: unless-stopped

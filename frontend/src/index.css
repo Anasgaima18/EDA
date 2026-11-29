@@ -1,0 +1,89 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --bg-primary: #09090b;
+  --bg-secondary: #111114;
+  --bg-surface: #18181b;
+  --bg-elevated: #222226;
+  --border-subtle: rgba(244, 244, 245, 0.08);
+  --border-strong: rgba(244, 244, 245, 0.14);
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --accent: #22d3ee;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+}
+
+body {
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-font-smoothing: antialiased;
+}
+
+code, pre, .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Precision Hairline Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(244, 244, 245, 0.12);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 244, 245, 0.22);
+}
+
+.eda-panel {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.eda-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.eda-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.eda-table th {
+  background-color: #111114;
+  color: #71717a;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(244, 244, 245, 0.08);
+  text-align: left;
+}
+
+.eda-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(244, 244, 245, 0.05);
+  font-size: 13px;
+  color: #e4e4e7;
+}
+
+.eda-table tr:hover td {
+  background-color: #18181b;
+}

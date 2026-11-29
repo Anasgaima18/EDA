@@ -1,0 +1,47 @@
+# SCL 1.2um 11-Mask Twin-Well CMOS Physical DRC Deck (KLayout)
+# Reference: OS_PDK_Brochure2052026.pdf
+
+source($input) if $input
+report("SCL 1.2um 11-Mask Physical DRC Report", "drc_report.lyrdb")
+
+# GDSII Layer Map
+nwell   = input(1, 0)
+pwell   = input(2, 0)
+diff    = input(3, 0)
+poly    = input(4, 0)
+cont    = input(5, 0)
+metal1  = input(6, 0)
+via1    = input(7, 0)
+metal2  = input(8, 0)
+passiv  = input(9, 0)
+pad     = input(10, 0)
+esd     = input(11, 0)
+
+# 1. Active Diffusion (DIFF) Rules
+diff.width(1.2.um).output("DIFF.W", "DIFF minimum width < 1.2 um")
+diff.space(1.8.um).output("DIFF.S", "DIFF minimum spacing < 1.8 um")
+
+# 2. Twin-Well Rules (NWELL / PWELL)
+nwell.width(3.5.um).output("NWELL.W", "NWELL minimum width < 3.5 um")
+pwell.width(3.5.um).output("PWELL.W", "PWELL minimum width < 3.5 um")
+nwell.separation(pwell, 4.0.um).output("WELL.S", "NWELL-PWELL spacing < 4.0 um")
+
+# 3. Polysilicon Gate (POLY) Rules
+poly.width(1.2.um).output("POLY.W", "POLY minimum gate length < 1.2 um")
+poly.space(1.2.um).output("POLY.S", "POLY minimum spacing < 1.2 um")
+
+# 4. Contact Cut (CONT) Rules
+cont.width(1.2.um).output("CONT.W", "CONT minimum width < 1.2 um")
+cont.space(1.2.um).output("CONT.S", "CONT minimum spacing < 1.2 um")
+
+# 5. Metal 1 Rules (Sheet Res: 0.08 ohm/sq)
+metal1.width(1.8.um).output("METAL1.W", "METAL1 minimum width < 1.8 um")
+metal1.space(1.8.um).output("METAL1.S", "METAL1 minimum spacing < 1.8 um")
+
+# 6. Via 1 Rules
+via1.width(1.2.um).output("VIA1.W", "VIA1 minimum width < 1.2 um")
+via1.space(1.2.um).output("VIA1.S", "VIA1 minimum spacing < 1.2 um")
+
+# 7. Metal 2 Rules (Sheet Res: 0.05 ohm/sq)
+metal2.width(2.4.um).output("METAL2.W", "METAL2 minimum width < 2.4 um")
+metal2.space(2.0.um).output("METAL2.S", "METAL2 minimum spacing < 2.0 um")
