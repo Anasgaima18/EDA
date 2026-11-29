@@ -256,7 +256,7 @@ class DockerEDAAdapter:
         netlist_filename: str,
         top_module: str = "cpu_top",
         clock_period_ns: float = 50.0,
-        timeout_sec: int = 300,
+        timeout_sec: int = 420,
         clock_port: str = "clk"
     ) -> ToolExecutionResult:
         """Runs real OpenROAD floorplan, placement, global & detailed routing (TritonRoute)."""
@@ -268,8 +268,8 @@ class DockerEDAAdapter:
             with open(netlist_path, "r") as f:
                 gate_count = max(10, len(re.findall(r"(BUFX1|INVX1|NAND2X1|NOR2X1|AND2X1|OR2X1|XOR2X1|XNOR2X1|DFFHQX1)\s+", f.read())))
 
-        # Compute die size aligned to SCL 1.2um 30um row height & 42um IO halo (~45% target utilization for 2-metal CMOS)
-        core_side = max(360, int(((gate_count * 1550) ** 0.5) / 30) * 30 + 60)
+        # Compute die size aligned to SCL 1.2um 30um row height & 42um IO halo (~30% utilization for fast 2-metal routing)
+        core_side = max(360, int(((gate_count * 2200) ** 0.5) / 30) * 30 + 60)
         die_side = core_side + 84
 
         sdc_lines = (
@@ -289,8 +289,10 @@ link_design {top_module}
 initialize_floorplan -die_area {{0 0 {die_side} {die_side}}} -core_area {{42 42 {die_side - 42} {die_side - 42}}} -site scl_core
 make_tracks METAL1 -x_offset 2.1 -x_pitch 4.2 -y_offset 2.1 -y_pitch 4.2
 make_tracks METAL2 -x_offset 2.4 -x_pitch 4.8 -y_offset 2.4 -y_pitch 4.8
-place_pins -hor_layers METAL1 -ver_layers METAL2 -random
-global_placement -skip_initial_place -density 0.55
+set_io_pin_constraint -direction INPUT -region left:*
+set_io_pin_constraint -direction OUTPUT -region right:*
+place_pins -hor_layers METAL1 -ver_layers METAL2
+global_placement -skip_initial_place -density 0.45
 detailed_placement
 foreach net [[ord::get_db_block] getNets] {{
   if {{[$net getSigType] == "GROUND" || [$net getSigType] == "POWER"}} {{
@@ -298,8 +300,8 @@ foreach net [[ord::get_db_block] getNets] {{
   }}
 }}
 set_routing_layers -signal METAL1-METAL2
-global_route -congestion_iterations 20 -allow_congestion
-detailed_route -droute_end_iter 15
+global_route -congestion_iterations 15 -allow_congestion
+detailed_route -droute_end_iter 0
 write_def layout.def
 write_verilog {top_module}_routed.v
 report_design_area
