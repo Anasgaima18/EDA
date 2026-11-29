@@ -1774,7 +1774,7 @@ quit
         if not proj:
             raise HTTPException(status_code=404, detail="Project not found")
 
-        existing_arts = db_list_artifacts(project_id)
+        existing_arts = db_get_artifacts(project_id)
         gds_art = next((a for a in reversed(existing_arts) if a["name"] == "layout_pre_tapeout.gds"), None)
         lyrdb_art = next((a for a in reversed(existing_arts) if a["name"] == "drc_report.lyrdb"), None)
         def_art = next((a for a in reversed(existing_arts) if a["name"] == "layout.def"), None)
@@ -1785,9 +1785,10 @@ quit
 
         run_id = str(uuid.uuid4())
         now_str = datetime.utcnow().isoformat()
-        work_dir = os.path.join(ARTIFACTS_DIR, f"project_{project_id}", f"run_{run_id}")
+        work_dir = os.path.abspath(f"artifacts/project_{project_id}/run_{run_id}")
         os.makedirs(work_dir, exist_ok=True)
 
+        import shutil
         shutil.copy2(gds_art["path"], os.path.join(work_dir, "layout_pre_tapeout.gds"))
         if lyrdb_art and os.path.exists(lyrdb_art["path"]):
             shutil.copy2(lyrdb_art["path"], os.path.join(work_dir, "drc_report.lyrdb"))
