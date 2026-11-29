@@ -256,7 +256,7 @@ class DockerEDAAdapter:
         netlist_filename: str,
         top_module: str = "cpu_top",
         clock_period_ns: float = 50.0,
-        timeout_sec: int = 420,
+        timeout_sec: int = 300,
         clock_port: str = "clk"
     ) -> ToolExecutionResult:
         """Runs real OpenROAD floorplan, placement, global & detailed routing (TritonRoute)."""
