@@ -457,6 +457,28 @@ export default function App() {
     return finalProject;
   };
 
+  const handleFixSim = async () => {
+    if (!project || executing || runningAll) return;
+    setExecuting(true);
+    try {
+      const data = await consumeStageSseStream(`/api/projects/${project.id}/fix-sim/stream`, {});
+      if (!data) return;
+      setProject(data);
+      const latestRun = data.runs?.find((r: Run) => r.stage_number === 2);
+      if (latestRun?.status === 'passed') {
+        toast.success('Simulation Auto-Fix complete: Stage 2 passed!');
+        const vcdArt = findLatestArtifact(data.artifacts, (a: Artifact) => a.stage_number === 2 && a.name.endsWith('.vcd'));
+        if (vcdArt) await loadVcdData(vcdArt.path);
+      } else {
+        toast.error('Stage 2 simulation still failing — check Execution Console');
+      }
+    } catch (e: any) {
+      toast.error(e.message || 'Simulation Auto-Fix failed');
+    } finally {
+      setExecuting(false);
+    }
+  };
+
   const handleFixDrc = async () => {
     if (!project || executing || runningAll) return;
     setExecuting(true);
@@ -1321,7 +1343,26 @@ export default function App() {
 
               {/* STAGE 2 (Digital): Waveforms */}
               {project.workflow_type === 'digital' && selectedStage === 2 && (
-                <InteractiveWaveformViewer vcdContent={vcdData} loading={vcdLoading} />
+                <div className="space-y-3">
+                  {stageRun?.status === 'failed' && (
+                    <div className="bg-red-950/40 border border-red-800/70 rounded-lg p-3 flex items-center justify-between font-mono text-xs">
+                      <div>
+                        <div className="text-red-300 font-semibold">Icarus Verilog Simulation Failed</div>
+                        <div className="text-[11px] text-zinc-400 mt-0.5">
+                          Auto-repair RTL &amp; testbench mismatches with AI + iverilog verification, then re-run Stage 2.
+                        </div>
+                      </div>
+                      <button
+                        onClick={handleFixSim}
+                        disabled={executing || runningAll}
+                        className="px-3 py-1.5 rounded bg-red-600/30 hover:bg-red-600/50 text-red-200 border border-red-700/70 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {executing ? 'Fixing...' : 'Auto-Fix RTL & Testbench'}
+                      </button>
+                    </div>
+                  )}
+                  <InteractiveWaveformViewer vcdContent={vcdData} loading={vcdLoading} />
+                </div>
               )}
 
               {/* STAGE 3 (Digital): Design Synthesis & Gate Netlist */}

@@ -1860,3 +1860,113 @@ quit
             if ev is None:
                 break
             yield f"data: {json.dumps(ev)}\n\n"
+
+    def fix_sim_stream(self, project_id: str):
+        """SSE generator that auto-repairs failing Stage 2 RTL/testbench using OpenRouter + iverilog, then re-runs Stage 2."""
+        from orchestration.openrouter_engine import OpenRouterEngine, extract_verilog_metadata
+        q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
+        yield f"data: {json.dumps({'type': 'step', 'id': 'sim_prep', 'title': 'Reading failing Stage 2 RTL, testbench & simulation log', 'status': 'running'})}\n\n"
+
+        def _worker():
+            try:
+                p = db_get_project(project_id)
+                if not p:
+                    raise RuntimeError("Project not found")
+                arts = db_get_artifacts(project_id)
+                runs = db_get_stage_runs(project_id)
+                s2_run = next((r for r in runs if r["stage_number"] == 2), None)
+                err_txt = ((s2_run or {}).get("stdout") or "") + "\n" + ((s2_run or {}).get("stderr") or "")
+
+                tb_art = next((a for a in reversed(arts) if a["name"].startswith("tb_") and a["name"].endswith(".v")), None)
+                rtl_art = next((a for a in reversed(arts) if a["name"].endswith(".v") and not a["name"].startswith("tb_") and "_synth_" not in a["name"] and not a["name"].startswith("scl120_")), None)
+                if not rtl_art or not tb_art:
+                    raise RuntimeError("Missing Stage 1 RTL or testbench artifact.")
+
+                with open(rtl_art["path"], "r", encoding="utf-8", errors="ignore") as f:
+                    rtl_code = f.read()
+                with open(tb_art["path"], "r", encoding="utf-8", errors="ignore") as f:
+                    tb_code = f.read()
+
+                q.put({"type": "step", "id": "sim_prep", "title": "Reading failing Stage 2 RTL, testbench & simulation log", "status": "done"})
+                engine = OpenRouterEngine()
+                ok = False
+                sim_msg = err_txt.strip()
+                cur_rtl, cur_tb = rtl_code, tb_code
+
+                for attempt in range(1, 4):
+                    q.put({"type": "step", "id": "sim_fix", "title": f"Auto-repairing RTL & testbench (attempt {attempt}/3)", "status": "running"})
+                    q.put({"type": "log", "delta": f"\n[Auto-Fix Attempt {attempt}/3]\n{sim_msg[:1200]}\n"})
+                    repair_msgs = [
+                        {"role": "system", "content": "You are a senior Verilog-2001 RTL & verification engineer. Fix BOTH RTL and testbench so Icarus Verilog (iverilog + vvp) compiles and passes with 0 errors and hits $finish. Output ONLY <verilog>...</verilog> and <testbench>...</testbench>."},
+                        {"role": "user", "content": (
+                            f"Simulation failed with:\n{sim_msg}\n\n"
+                            "Trace reset polarity, negedge clk stimulus timing (avoid posedge NBA races), FSM/PC latency, "
+                            "signed vs unsigned immediates (do not put >=8 in 4-bit signed imm), and memory/regfile init.\n\n"
+                            f"<verilog>\n{cur_rtl}\n</verilog>\n\n<testbench>\n{cur_tb}\n</testbench>"
+                        )},
+                    ]
+                    raw = engine._call_llm_raw(repair_msgs)
+                    parsed = engine._parse_tagged_response(raw, "digital")
+                    if parsed.get("verilog_code") and parsed.get("testbench_code"):
+                        cur_rtl = parsed["verilog_code"]
+                        cur_tb = parsed["testbench_code"]
+                        meta = extract_verilog_metadata(cur_rtl, cur_tb)
+                        ok, sim_msg = engine._verify_verilog_with_iverilog(cur_rtl, cur_tb, meta["tb_module"])
+                        if ok:
+                            q.put({"type": "log", "delta": f"\n[iverilog PASSED]\n{sim_msg}\n"})
+                            break
+                    else:
+                        sim_msg = "Model did not return valid <verilog> and <testbench> tags."
+
+                if not ok:
+                    q.put({"type": "step", "id": "sim_fix", "title": "Auto-repairing RTL & testbench failed after 3 attempts", "status": "failed"})
+                    q.put({"type": "error", "message": f"Simulation auto-fix failed: {sim_msg[:400]}"})
+                    return
+
+                q.put({"type": "step", "id": "sim_fix", "title": "RTL & testbench verified clean in iverilog", "status": "done"})
+                q.put({"type": "step", "id": "sim_rerun", "title": "Saving repaired RTL & re-running Stage 2 simulation", "status": "running"})
+
+                # Save repaired Stage 1 artifacts
+                import shutil
+                run_id = str(uuid.uuid4())
+                now_str = datetime.utcnow().isoformat()
+                work_dir = os.path.abspath(f"artifacts/project_{project_id}/run_{run_id}")
+                os.makedirs(work_dir, exist_ok=True)
+                rtl_out = os.path.join(work_dir, os.path.basename(rtl_art["path"]))
+                tb_out = os.path.join(work_dir, os.path.basename(tb_art["path"]))
+                with open(rtl_out, "w", encoding="utf-8") as f:
+                    f.write(cur_rtl)
+                with open(tb_out, "w", encoding="utf-8") as f:
+                    f.write(cur_tb)
+                for pth, tp in [(rtl_out, "verilog"), (tb_out, "verilog")]:
+                    db_insert_artifact(
+                        artifact_id=str(uuid.uuid4()),
+                        run_id=run_id,
+                        project_id=project_id,
+                        stage_number=1,
+                        name=os.path.basename(pth),
+                        artifact_type=tp,
+                        path=pth,
+                        size_bytes=os.path.getsize(pth),
+                        sha256=compute_sha256(pth),
+                        created_at=now_str,
+                    )
+
+                res = self.execute_stage(project_id, 2)
+                latest_run = next((r for r in res.get("runs", []) if r["stage_number"] == 2), None)
+                s2_ok = latest_run and latest_run.get("status") == "passed"
+                q.put({"type": "step", "id": "sim_rerun", "title": "Saving repaired RTL & re-running Stage 2 simulation", "status": "done" if s2_ok else "failed"})
+                q.put({"type": "done", "project": res})
+            except Exception as exc:
+                q.put({"type": "step", "id": "sim_fix", "title": "Simulation auto-fix error", "status": "failed"})
+                q.put({"type": "error", "message": str(exc)})
+            finally:
+                q.put(None)
+
+        t = threading.Thread(target=_worker, daemon=True)
+        t.start()
+        while True:
+            ev = q.get()
+            if ev is None:
+                break
+            yield f"data: {json.dumps(ev)}\n\n"
