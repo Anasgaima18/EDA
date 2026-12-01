@@ -398,14 +398,20 @@ Output ONLY these exact tagged sections:
             ok, sim_msg = self._verify_verilog_with_iverilog(verilog_code, testbench_code, tb_module)
             repair_round = 0
             cur_raw = raw_content
-            while not ok and repair_round < 2:
+            while not ok and repair_round < 3:
                 repair_round += 1
-                yield {"type": "step", "id": "verify", "status": "failed", "title": f"iverilog check found issues — auto-repairing (attempt {repair_round}/2)"}
+                yield {"type": "step", "id": "verify", "status": "failed", "title": f"iverilog check found issues — auto-repairing (attempt {repair_round}/3)"}
                 yield {"type": "thinking", "delta": f"\n[iverilog error]\n{sim_msg}\n[Self-healing RTL/testbench...]"}
-                yield {"type": "step", "id": "repair", "status": "running", "title": f"Self-healing Verilog syntax & testbench (pass {repair_round}/2)"}
+                yield {"type": "step", "id": "repair", "status": "running", "title": f"Self-healing Verilog RTL & testbench (pass {repair_round}/3)"}
                 repair_messages = messages + [
                     {"role": "assistant", "content": cur_raw},
-                    {"role": "user", "content": f"Icarus Verilog failed on your generated code:\n{sim_msg}\nFix ALL Verilog-2001 syntax/scope/port errors and return the complete corrected <summary>, <spec>, <verilog>, and <testbench> blocks."}
+                    {"role": "user", "content": (
+                        f"Icarus Verilog failed on your generated code:\n{sim_msg}\n\n"
+                        "Trace the root cause carefully:\n"
+                        "- If [TB ERROR] or Timeout occurred: check reset polarity, FSM/PC/pipeline latency, instruction opcode/bitfield encoding vs testbench machine code, memory/regfile initialization (avoid X), and done/halt assertion timing.\n"
+                        "- Fix ALL syntax AND functional bugs in BOTH <verilog> and <testbench> so `vvp` passes with 0 errors and hits $finish.\n"
+                        "Return the complete corrected <summary>, <spec>, <verilog>, and <testbench> blocks."
+                    )}
                 ]
                 try:
                     repaired_raw = self._call_llm_raw(repair_messages)
