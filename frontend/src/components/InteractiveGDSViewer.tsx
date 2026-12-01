@@ -603,12 +603,12 @@ export const InteractiveGDSViewer: React.FC<GDSViewerProps> = ({
               {/* Background Silicon Substrate */}
               <rect width={canvasWidth} height={canvasHeight} fill="url(#siliconGrid)" />
 
-              {/* Core Area Boundary (Seal Ring & Safe Halo Margin at 36um inset) */}
+              {/* Core Area Boundary (Matches OpenROAD -core_area 42um IO halo) */}
               <rect
-                x={umToPxX(36)}
-                y={umToPxY(dieHeightUm - 36)}
-                width={umToPxW(dieWidthUm - 72)}
-                height={umToPxH(dieHeightUm - 72)}
+                x={umToPxX(42)}
+                y={umToPxY(dieHeightUm - 42)}
+                width={umToPxW(dieWidthUm - 84)}
+                height={umToPxH(dieHeightUm - 84)}
                 fill="none"
                 stroke="#3f3f46"
                 strokeWidth="1.2"
