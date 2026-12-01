@@ -147,14 +147,18 @@ class EDAPlatformService:
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
+                q.put({"type": "log", "delta": f"[Stage {stage_number}] {step_title}...\n"})
                 res = self.execute_stage(project_id, stage_number)
                 latest_run = next((r for r in res.get("runs", []) if r["stage_number"] == stage_number), None)
                 ok = latest_run and latest_run.get("status") == "passed"
+                if latest_run and not ok:
+                    reason = latest_run.get("stderr") or latest_run.get("stdout") or "Stage failed"
+                    q.put({"type": "log", "delta": f"\n[Stage {stage_number} Failed — Exit {latest_run.get('exit_code')}]\n{reason[-1500:]}\n"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "done" if ok else "failed"})
                 q.put({"type": "done", "project": res})
             except Exception as exc:
-                q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "failed"})
-                q.put({"type": "step", "id": step_id, "title": step_title, "status": "failed"})
+                q.put({"type": "log", "delta": f"\n[Stage {stage_number} Exception] {exc}\n"})
+                q.put({"type": "step", "id": step_id, "title": f"{step_title} — Error: {str(exc)[:100]}", "status": "failed"})
                 q.put({"type": "error", "message": str(exc)})
             finally:
                 set_docker_log_callback(None)
@@ -359,14 +363,18 @@ class EDAPlatformService:
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
+                q.put({"type": "log", "delta": f"[Stage {stage_number}] {step_title}...\n"})
                 res = self.execute_stage(project_id, stage_number)
                 latest_run = next((r for r in res.get("runs", []) if r["stage_number"] == stage_number), None)
                 ok = latest_run and latest_run.get("status") == "passed"
+                if latest_run and not ok:
+                    reason = latest_run.get("stderr") or latest_run.get("stdout") or "Stage failed"
+                    q.put({"type": "log", "delta": f"\n[Stage {stage_number} Failed — Exit {latest_run.get('exit_code')}]\n{reason[-1500:]}\n"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "done" if ok else "failed"})
                 q.put({"type": "done", "project": res})
             except Exception as exc:
-                q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "failed"})
-                q.put({"type": "step", "id": step_id, "title": step_title, "status": "failed"})
+                q.put({"type": "log", "delta": f"\n[Stage {stage_number} Exception] {exc}\n"})
+                q.put({"type": "step", "id": step_id, "title": f"{step_title} — Error: {str(exc)[:100]}", "status": "failed"})
                 q.put({"type": "error", "message": str(exc)})
             finally:
                 set_docker_log_callback(None)
@@ -838,14 +846,18 @@ class EDAPlatformService:
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
+                q.put({"type": "log", "delta": f"[Stage {stage_number}] {step_title}...\n"})
                 res = self.execute_stage(project_id, stage_number)
                 latest_run = next((r for r in res.get("runs", []) if r["stage_number"] == stage_number), None)
                 ok = latest_run and latest_run.get("status") == "passed"
+                if latest_run and not ok:
+                    reason = latest_run.get("stderr") or latest_run.get("stdout") or "Stage failed"
+                    q.put({"type": "log", "delta": f"\n[Stage {stage_number} Failed — Exit {latest_run.get('exit_code')}]\n{reason[-1500:]}\n"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "done" if ok else "failed"})
                 q.put({"type": "done", "project": res})
             except Exception as exc:
-                q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "failed"})
-                q.put({"type": "step", "id": step_id, "title": step_title, "status": "failed"})
+                q.put({"type": "log", "delta": f"\n[Stage {stage_number} Exception] {exc}\n"})
+                q.put({"type": "step", "id": step_id, "title": f"{step_title} — Error: {str(exc)[:100]}", "status": "failed"})
                 q.put({"type": "error", "message": str(exc)})
             finally:
                 set_docker_log_callback(None)
@@ -982,14 +994,18 @@ class EDAPlatformService:
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
+                q.put({"type": "log", "delta": f"[Stage {stage_number}] {step_title}...\n"})
                 res = self.execute_stage(project_id, stage_number)
                 latest_run = next((r for r in res.get("runs", []) if r["stage_number"] == stage_number), None)
                 ok = latest_run and latest_run.get("status") == "passed"
+                if latest_run and not ok:
+                    reason = latest_run.get("stderr") or latest_run.get("stdout") or "Stage failed"
+                    q.put({"type": "log", "delta": f"\n[Stage {stage_number} Failed — Exit {latest_run.get('exit_code')}]\n{reason[-1500:]}\n"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "done" if ok else "failed"})
                 q.put({"type": "done", "project": res})
             except Exception as exc:
-                q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "failed"})
-                q.put({"type": "step", "id": step_id, "title": step_title, "status": "failed"})
+                q.put({"type": "log", "delta": f"\n[Stage {stage_number} Exception] {exc}\n"})
+                q.put({"type": "step", "id": step_id, "title": f"{step_title} — Error: {str(exc)[:100]}", "status": "failed"})
                 q.put({"type": "error", "message": str(exc)})
             finally:
                 set_docker_log_callback(None)
@@ -1405,14 +1421,18 @@ class EDAPlatformService:
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
+                q.put({"type": "log", "delta": f"[Stage {stage_number}] {step_title}...\n"})
                 res = self.execute_stage(project_id, stage_number)
                 latest_run = next((r for r in res.get("runs", []) if r["stage_number"] == stage_number), None)
                 ok = latest_run and latest_run.get("status") == "passed"
+                if latest_run and not ok:
+                    reason = latest_run.get("stderr") or latest_run.get("stdout") or "Stage failed"
+                    q.put({"type": "log", "delta": f"\n[Stage {stage_number} Failed — Exit {latest_run.get('exit_code')}]\n{reason[-1500:]}\n"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "done" if ok else "failed"})
                 q.put({"type": "done", "project": res})
             except Exception as exc:
-                q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "failed"})
-                q.put({"type": "step", "id": step_id, "title": step_title, "status": "failed"})
+                q.put({"type": "log", "delta": f"\n[Stage {stage_number} Exception] {exc}\n"})
+                q.put({"type": "step", "id": step_id, "title": f"{step_title} — Error: {str(exc)[:100]}", "status": "failed"})
                 q.put({"type": "error", "message": str(exc)})
             finally:
                 set_docker_log_callback(None)
@@ -1708,14 +1728,18 @@ quit
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
+                q.put({"type": "log", "delta": f"[Stage {stage_number}] {step_title}...\n"})
                 res = self.execute_stage(project_id, stage_number)
                 latest_run = next((r for r in res.get("runs", []) if r["stage_number"] == stage_number), None)
                 ok = latest_run and latest_run.get("status") == "passed"
+                if latest_run and not ok:
+                    reason = latest_run.get("stderr") or latest_run.get("stdout") or "Stage failed"
+                    q.put({"type": "log", "delta": f"\n[Stage {stage_number} Failed — Exit {latest_run.get('exit_code')}]\n{reason[-1500:]}\n"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "done" if ok else "failed"})
                 q.put({"type": "done", "project": res})
             except Exception as exc:
-                q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "failed"})
-                q.put({"type": "step", "id": step_id, "title": step_title, "status": "failed"})
+                q.put({"type": "log", "delta": f"\n[Stage {stage_number} Exception] {exc}\n"})
+                q.put({"type": "step", "id": step_id, "title": f"{step_title} — Error: {str(exc)[:100]}", "status": "failed"})
                 q.put({"type": "error", "message": str(exc)})
             finally:
                 set_docker_log_callback(None)
@@ -1869,6 +1893,8 @@ quit
         yield f"data: {json.dumps({'type': 'step', 'id': 'sim_prep', 'title': 'Reading failing Stage 2 RTL, testbench & simulation log', 'status': 'running'})}\n\n"
 
         def _worker():
+            cur_step_id = "sim_prep"
+            cur_step_title = "Reading failing Stage 2 RTL, testbench & simulation log"
             try:
                 p = db_get_project(project_id)
                 if not p:
@@ -1888,15 +1914,18 @@ quit
                 with open(tb_art["path"], "r", encoding="utf-8", errors="ignore") as f:
                     tb_code = f.read()
 
-                q.put({"type": "step", "id": "sim_prep", "title": "Reading failing Stage 2 RTL, testbench & simulation log", "status": "done"})
+                q.put({"type": "log", "delta": f"[Prep] Loaded {rtl_art['name']} ({len(rtl_code)} chars) and {tb_art['name']} ({len(tb_code)} chars)\n"})
+                q.put({"type": "step", "id": "sim_prep", "title": cur_step_title, "status": "done"})
                 engine = OpenRouterAIEngine()
                 ok = False
                 sim_msg = err_txt.strip()
                 cur_rtl, cur_tb = rtl_code, tb_code
 
                 for attempt in range(1, 4):
-                    q.put({"type": "step", "id": "sim_fix", "title": f"Auto-repairing RTL & testbench (attempt {attempt}/3)", "status": "running"})
-                    q.put({"type": "log", "delta": f"\n[Auto-Fix Attempt {attempt}/3]\n{sim_msg[:1200]}\n"})
+                    cur_step_id = "sim_fix"
+                    cur_step_title = f"Auto-repairing RTL & testbench (attempt {attempt}/3)"
+                    q.put({"type": "step", "id": "sim_fix", "title": cur_step_title, "status": "running"})
+                    q.put({"type": "log", "delta": f"\n[Auto-Fix Attempt {attempt}/3] Diagnosing failure:\n{sim_msg[:1500]}\n[Calling AI repair engine...]\n"})
                     repair_msgs = [
                         {"role": "system", "content": "You are a senior Verilog-2001 RTL & verification engineer. Fix BOTH RTL and testbench so Icarus Verilog (iverilog + vvp) compiles and passes with 0 errors and hits $finish. Output ONLY <verilog>...</verilog> and <testbench>...</testbench>."},
                         {"role": "user", "content": (
@@ -1912,23 +1941,28 @@ quit
                         cur_rtl = parsed["verilog_code"]
                         cur_tb = parsed["testbench_code"]
                         meta = extract_verilog_metadata(cur_rtl, cur_tb)
+                        q.put({"type": "log", "delta": f"[Verify {attempt}/3] Running iverilog -Wall -g2001 + vvp on {meta['tb_module']}...\n"})
                         ok, sim_msg = engine._verify_verilog_with_iverilog(cur_rtl, cur_tb, meta["tb_module"])
                         if ok:
-                            q.put({"type": "log", "delta": f"\n[iverilog PASSED]\n{sim_msg}\n"})
+                            q.put({"type": "log", "delta": f"[iverilog PASSED]\n{sim_msg}\n"})
                             break
+                        else:
+                            q.put({"type": "log", "delta": f"[iverilog FAILED attempt {attempt}/3]\n{sim_msg[:800]}\n"})
                     else:
                         sim_msg = "Model did not return valid <verilog> and <testbench> tags."
+                        q.put({"type": "log", "delta": f"[Warning] {sim_msg}\n"})
 
                 if not ok:
-                    q.put({"type": "step", "id": "sim_fix", "title": "Auto-repairing RTL & testbench failed after 3 attempts", "status": "failed"})
+                    q.put({"type": "step", "id": "sim_fix", "title": f"Auto-repair failed after 3 attempts: {sim_msg[:80]}", "status": "failed"})
                     q.put({"type": "error", "message": f"Simulation auto-fix failed: {sim_msg[:400]}"})
                     return
 
                 q.put({"type": "step", "id": "sim_fix", "title": "RTL & testbench verified clean in iverilog", "status": "done"})
-                q.put({"type": "step", "id": "sim_rerun", "title": "Saving repaired RTL & re-running Stage 2 simulation", "status": "running"})
+                cur_step_id = "sim_rerun"
+                cur_step_title = "Saving repaired RTL & re-running Stage 2 simulation"
+                q.put({"type": "step", "id": "sim_rerun", "title": cur_step_title, "status": "running"})
 
                 # Save repaired Stage 1 artifacts
-                import shutil
                 run_id = str(uuid.uuid4())
                 now_str = datetime.utcnow().isoformat()
                 work_dir = os.path.abspath(f"artifacts/project_{project_id}/run_{run_id}")
@@ -1956,10 +1990,13 @@ quit
                 res = self.execute_stage(project_id, 2)
                 latest_run = next((r for r in res.get("runs", []) if r["stage_number"] == 2), None)
                 s2_ok = latest_run and latest_run.get("status") == "passed"
-                q.put({"type": "step", "id": "sim_rerun", "title": "Saving repaired RTL & re-running Stage 2 simulation", "status": "done" if s2_ok else "failed"})
+                if not s2_ok and latest_run:
+                    q.put({"type": "log", "delta": f"\n[Stage 2 Result] {latest_run.get('stderr') or latest_run.get('stdout') or 'Failed'}\n"})
+                q.put({"type": "step", "id": "sim_rerun", "title": cur_step_title, "status": "done" if s2_ok else "failed"})
                 q.put({"type": "done", "project": res})
             except Exception as exc:
-                q.put({"type": "step", "id": "sim_fix", "title": "Simulation auto-fix error", "status": "failed"})
+                q.put({"type": "log", "delta": f"\n[ERROR] {exc}\n"})
+                q.put({"type": "step", "id": cur_step_id, "title": f"{cur_step_title} — Error: {str(exc)[:100]}", "status": "failed"})
                 q.put({"type": "error", "message": str(exc)})
             finally:
                 q.put(None)

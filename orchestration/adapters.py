@@ -143,12 +143,19 @@ class IcarusVerilogAdapter:
             re.search(r"\bFAILED\b|\bASSERTION\s+FAIL|\[ERROR\]|\bERROR\s*[:!]|[1-9]\d*\s+ERRORS?\b|\bERRORS?\s*[:=]\s*[1-9]\d*", cleaned_out)
         )
         sim_passed = (s_proc.returncode == 0) and (not has_assertion_fail) and len(artifacts) > 0
+        if not sim_passed and not stderr_combined:
+            if has_assertion_fail:
+                tb_errs = [ln for ln in stdout_combined.splitlines() if any(k in ln.upper() for k in ("ERROR", "FAIL", "ASSERT"))]
+                stderr_combined = "Testbench assertion failure:\n" + ("\n".join(tb_errs[-15:]) if tb_errs else "One or more testbench checks failed.")
+            elif len(artifacts) == 0:
+                stderr_combined = "No VCD waveform generated ($dumpfile/$dumpvars missing or simulation exited early)."
+        effective_exit = s_proc.returncode if sim_passed else (s_proc.returncode if s_proc.returncode != 0 else 1)
 
         return ToolExecutionResult(
             tool_name="Icarus Verilog",
             tool_version=avail["version"],
             status="passed" if sim_passed else "failed",
-            exit_code=s_proc.returncode,
+            exit_code=effective_exit,
             stdout=stdout_combined,
             stderr=stderr_combined,
             execution_time_ms=exec_time,
@@ -159,7 +166,7 @@ class IcarusVerilogAdapter:
                 "assertion_failures_detected": has_assertion_fail,
                 "exit_clean": s_proc.returncode == 0
             },
-            error_summary=None if sim_passed else ("Assertion failures reported during testbench run" if has_assertion_fail else "Simulation exited with non-zero code")
+            error_summary=None if sim_passed else ("Assertion failures reported during testbench run" if has_assertion_fail else ("No VCD waveform generated" if len(artifacts) == 0 and s_proc.returncode == 0 else "Simulation exited with non-zero code"))
         )
 
 class YosysSynthesisAdapter:
