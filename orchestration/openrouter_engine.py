@@ -102,8 +102,8 @@ class OpenRouterAIEngine:
             raise ValueError("No JSON object found in LLM response")
         return json.loads(m.group(0))
 
-    def _verify_verilog_with_iverilog(self, verilog_code: str, testbench_code: str, tb_module: str) -> Tuple[bool, str]:
-        """Compiler-in-the-loop check using real Icarus Verilog + vvp."""
+    def _verify_verilog_with_iverilog(self, verilog_code: str, testbench_code: str, tb_module: str, lint_only: bool = False) -> Tuple[bool, str]:
+        """Compiler-in-the-loop check using Icarus Verilog (-t null for Stage 1 lint, + vvp for Stage 2)."""
         import shutil
         win_iv = r"C:\eda_tools\iverilog\bin\iverilog.exe"
         win_vvp = r"C:\eda_tools\iverilog\bin\vvp.exe"
@@ -122,6 +122,12 @@ class OpenRouterAIEngine:
                 f.write(testbench_code)
 
             try:
+                if lint_only:
+                    c_res = subprocess.run([iverilog, "-Wall", "-g2001", "-t", "null", "-s", tb_module, v_path, tb_path], cwd=tmp, capture_output=True, text=True, timeout=30)
+                    if c_res.returncode != 0:
+                        return False, f"iverilog lint/compile error:\n{c_res.stderr}\n{c_res.stdout}".strip()
+                    return True, (c_res.stderr or "iverilog -t null lint passed").strip()
+
                 c_res = subprocess.run([iverilog, "-Wall", "-g2001", "-o", vvp_path, "-s", tb_module, v_path, tb_path], cwd=tmp, capture_output=True, text=True, timeout=30)
                 if c_res.returncode != 0:
                     return False, f"iverilog compile error:\n{c_res.stderr}\n{c_res.stdout}".strip()
@@ -425,8 +431,8 @@ Output ONLY these exact tagged sections:
             tb_module = meta["tb_module"]
             clock_port = clock_port if clock_port is not None else meta["clock_port"]
 
-            yield {"type": "step", "id": "verify", "status": "running", "title": f"Verifying '{top_module}' with Icarus Verilog + Yosys lint"}
-            ok, sim_msg = self._verify_verilog_with_iverilog(verilog_code, testbench_code, tb_module)
+            yield {"type": "step", "id": "verify", "status": "running", "title": f"Linting '{top_module}' RTL & testbench (iverilog -t null + Yosys)"}
+            ok, sim_msg = self._verify_verilog_with_iverilog(verilog_code, testbench_code, tb_module, lint_only=True)
             if ok:
                 ok, sim_msg = self._verify_verilog_with_yosys(verilog_code, top_module)
             repair_round = 0
@@ -459,16 +465,16 @@ Output ONLY these exact tagged sections:
                         tb_module = meta["tb_module"]
                         clock_port = repaired.get("clock_port") if repaired.get("clock_port") is not None else meta["clock_port"]
                         parsed["reply"] = repaired.get("reply", parsed.get("reply", ""))
-                        ok, sim_msg = self._verify_verilog_with_iverilog(verilog_code, testbench_code, tb_module)
+                        ok, sim_msg = self._verify_verilog_with_iverilog(verilog_code, testbench_code, tb_module, lint_only=True)
                         if ok:
                             ok, sim_msg = self._verify_verilog_with_yosys(verilog_code, top_module)
                         if ok:
-                            yield {"type": "step", "id": "repair", "status": "done", "title": f"Auto-repaired '{top_module}' — verified clean in iverilog & Yosys"}
+                            yield {"type": "step", "id": "repair", "status": "done", "title": f"Auto-repaired '{top_module}' — linted clean in iverilog & Yosys"}
                 except Exception as re_err:
                     yield {"type": "step", "id": "repair", "status": "failed", "title": f"Auto-repair error: {re_err}"}
                     break
             if ok and repair_round == 0:
-                yield {"type": "step", "id": "verify", "status": "done", "title": f"Verified '{top_module}' compiles, simulates & lints cleanly (iverilog + Yosys)"}
+                yield {"type": "step", "id": "verify", "status": "done", "title": f"Linted '{top_module}' clean (iverilog -t null + Yosys)"}
             elif not ok:
                 yield {"type": "step", "id": "repair", "status": "failed", "title": f"Verification still reports issue: {sim_msg[:120]}"}
                 parsed["reply"] = (parsed.get("reply", "") + f"\n\n> ⚠️ **Pre-check warning**: `iverilog`/`yosys` still reported issues after 3 auto-repair passes:\n> ```\n> {sim_msg[:400]}\n> ```\n> You can use **Auto-Fix RTL & Testbench** on Stage 2 or ask me to fix the failing vector.").strip()
