@@ -201,6 +201,9 @@ export const InteractiveGDSViewer: React.FC<GDSViewerProps> = ({
                     prevX = nx;
                     prevY = ny;
                   }
+                  if (rest.includes('via1')) {
+                    curNet.vias.push({ x: prevX, y: prevY });
+                  }
                 }
               }
             }
