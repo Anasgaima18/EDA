@@ -140,7 +140,7 @@ class IcarusVerilogAdapter:
         # Ignore benign "0 ERRORS" / "ERRORS: 0" summary lines; catch real failures
         cleaned_out = re.sub(r"\b0\s+ERRORS?\b|\bERRORS?\s*[:=]\s*0\b", "", upper_out)
         has_assertion_fail = bool(
-            re.search(r"\bFAILED\b|\bASSERTION\s+FAIL|\[ERROR\]|\bERROR\s*[:!]|[1-9]\d*\s+ERRORS?\b|\bERRORS?\s*[:=]\s*[1-9]\d*", cleaned_out)
+            re.search(r"\bFAIL(?:ED|URE)?\b|\bASSERTION\s+FAIL|\[(?:TB\s+)?(?:ERROR|FAIL|FAILURE)\]|\bERROR\s*[:!]|[1-9]\d*\s+ERRORS?\b|\bERRORS?\s*[:=]\s*[1-9]\d*", cleaned_out)
         )
         sim_passed = (s_proc.returncode == 0) and (not has_assertion_fail) and len(artifacts) > 0
         if not sim_passed and not stderr_combined:
