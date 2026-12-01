@@ -5,6 +5,7 @@ import threading
 import uuid
 from datetime import datetime
 from typing import Dict, Any, List, Optional, Tuple
+from fastapi import HTTPException
 from pydantic import BaseModel
 
 from backend.database import (
