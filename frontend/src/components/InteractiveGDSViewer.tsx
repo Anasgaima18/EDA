@@ -96,10 +96,11 @@ export const InteractiveGDSViewer: React.FC<GDSViewerProps> = ({
     irDrop: false
   });
 
-  // Parse real DIEAREA, COMPONENTS, PINS, and ROUTED NETS from OpenROAD DEF
-  const { dieWidthUm, dieHeightUm, components, defPins, nets, m1PathD, m2PathD, clkPathD, viaCount, wirelengthUm, utilizationPct, totalGates } = useMemo(() => {
+  // Parse real DIEAREA, ROW, COMPONENTS, PINS, and ROUTED NETS from OpenROAD DEF
+  const { dieWidthUm, dieHeightUm, coreBox, pdnRails, components, defPins, nets, m1PathD, m2PathD, clkPathD, viaCount, wirelengthUm, utilizationPct, totalGates } = useMemo(() => {
     let dWidth = 400.0;
     let dHeight = 400.0;
+    const rowsList: { xUm: number; yUm: number; wUm: number; orient: string }[] = [];
     const comps: DefComponent[] = [];
     const pinsList: { name: string; xUm: number; yUm: number; dir: string }[] = [];
     const netsList: RoutedNet[] = [];
@@ -124,6 +125,16 @@ export const InteractiveGDSViewer: React.FC<GDSViewerProps> = ({
           if (m) {
             dWidth = Math.max(350.0, parseInt(m[3], 10) / units);
             dHeight = Math.max(350.0, parseInt(m[4], 10) / units);
+          }
+        } else if (line.startsWith('ROW ')) {
+          const rm = line.match(/^ROW\s+\S+\s+\S+\s+(-?\d+)\s+(-?\d+)\s+([A-Z]+)\s+DO\s+(\d+)\s+BY\s+\d+\s+STEP\s+(\d+)/);
+          if (rm) {
+            const rx = parseInt(rm[1], 10) / units;
+            const ry = parseInt(rm[2], 10) / units;
+            const orient = rm[3];
+            const nx = parseInt(rm[4], 10);
+            const dx = parseInt(rm[5], 10) / units;
+            rowsList.push({ xUm: rx, yUm: ry, wUm: nx * dx, orient });
           }
         } else if (line.startsWith('PINS ')) {
           inPins = true;
@@ -276,13 +287,42 @@ export const InteractiveGDSViewer: React.FC<GDSViewerProps> = ({
       }
     }
 
+    const sortedRows = [...rowsList].sort((a, b) => a.yUm - b.yUm);
+    const cBox = sortedRows.length > 0
+      ? {
+          x0: Math.min(...sortedRows.map(r => r.xUm)),
+          y0: sortedRows[0].yUm,
+          x1: Math.max(...sortedRows.map(r => r.xUm + r.wUm)),
+          y1: sortedRows[sortedRows.length - 1].yUm + 30.0,
+        }
+      : { x0: 42, y0: 42, x1: dWidth - 42, y1: dHeight - 42 };
+
+    const rails: { yUm: number; isVdd: boolean }[] = [];
+    if (sortedRows.length > 0) {
+      sortedRows.forEach((r, idx) => {
+        // N row: VSS at bottom (yUm), VDD at top (yUm+30); FS row: VDD at bottom (yUm), VSS at top (yUm+30)
+        const bottomIsVdd = r.orient === 'FS' || r.orient === 'S';
+        rails.push({ yUm: r.yUm, isVdd: bottomIsVdd });
+        if (idx === sortedRows.length - 1) {
+          rails.push({ yUm: r.yUm + 30.0, isVdd: !bottomIsVdd });
+        }
+      });
+    } else {
+      const count = Math.max(1, Math.floor((dHeight - 84) / 30) + 1);
+      for (let idx = 0; idx < count; idx++) {
+        rails.push({ yUm: 42 + idx * 30, isVdd: idx % 2 === 1 });
+      }
+    }
+
     const totalCellArea = comps.reduce((acc, c) => acc + c.wUm * c.hUm, 0);
-    const coreArea = Math.max(1, (dWidth - 84) * (dHeight - 84));
+    const coreArea = Math.max(1, (cBox.x1 - cBox.x0) * (cBox.y1 - cBox.y0));
     const util = Math.min(100, +((totalCellArea / coreArea) * 100).toFixed(1));
 
     return {
       dieWidthUm: dWidth,
       dieHeightUm: dHeight,
+      coreBox: cBox,
+      pdnRails: rails,
       components: comps,
       defPins: pinsList,
       nets: netsList,
@@ -606,40 +646,47 @@ export const InteractiveGDSViewer: React.FC<GDSViewerProps> = ({
               {/* Background Silicon Substrate */}
               <rect width={canvasWidth} height={canvasHeight} fill="url(#siliconGrid)" />
 
-              {/* Core Area Boundary (Matches OpenROAD -core_area 42um IO halo) */}
+              {/* Die Boundary (0..dieWidthUm, 0..dieHeightUm) */}
               <rect
-                x={umToPxX(42)}
-                y={umToPxY(dieHeightUm - 42)}
-                width={umToPxW(dieWidthUm - 84)}
-                height={umToPxH(dieHeightUm - 84)}
+                x={0.5}
+                y={0.5}
+                width={canvasWidth - 1}
+                height={canvasHeight - 1}
+                fill="none"
+                stroke="#27272a"
+                strokeWidth="1.2"
+              />
+
+              {/* Core Area Boundary (Exact OpenROAD ROW bounding box) */}
+              <rect
+                x={umToPxX(coreBox.x0)}
+                y={umToPxY(coreBox.y1)}
+                width={umToPxW(coreBox.x1 - coreBox.x0)}
+                height={umToPxH(coreBox.y1 - coreBox.y0)}
                 fill="none"
                 stroke="#3f3f46"
                 strokeWidth="1.2"
                 strokeDasharray="4 3"
               />
-              <text x={umToPxX(40)} y={umToPxY(dieHeightUm - 40) + 10} fill="#52525b" fontSize="7.5" fontFamily="monospace">
-                CORE BOUNDARY: {dieWidthUm - 72}µm × {dieHeightUm - 72}µm (SCL 1.2µm 2-METAL)
+              <text x={umToPxX(coreBox.x0) + 3} y={umToPxY(coreBox.y1) - 4} fill="#71717a" fontSize="7.5" fontFamily="monospace">
+                CORE: {Math.round(coreBox.x1 - coreBox.x0)}µm × {Math.round(coreBox.y1 - coreBox.y0)}µm · DIE: {Math.round(dieWidthUm)}µm × {Math.round(dieHeightUm)}µm (SCL 1.2µm 2-METAL)
               </text>
 
-              {/* Power Distribution Network (PDN Rails: VDD 5.0V & VSS) across full core height */}
+              {/* Power Distribution Network (PDN Rails aligned 1:1 to DEF ROW boundaries) */}
               {layers.pdnRails && (
                 <g>
-                  {Array.from(
-                    { length: Math.max(1, Math.floor((dieHeightUm - 84) / 30) + 1) },
-                    (_, idx) => 42 + idx * 30
-                  ).map((yRail, idx) => {
-                    const py = umToPxY(yRail);
-                    const isVdd = idx % 2 === 1;
+                  {pdnRails.map((rail, idx) => {
+                    const py = umToPxY(rail.yUm);
                     return (
                       <line
                         key={idx}
-                        x1={umToPxX(42)}
+                        x1={umToPxX(coreBox.x0)}
                         y1={py}
-                        x2={umToPxX(dieWidthUm - 42)}
+                        x2={umToPxX(coreBox.x1)}
                         y2={py}
-                        stroke={isVdd ? '#ef4444' : '#3b82f6'}
-                        strokeWidth={isVdd ? '1.0' : '0.8'}
-                        opacity={isVdd ? '0.45' : '0.35'}
+                        stroke={rail.isVdd ? '#ef4444' : '#3b82f6'}
+                        strokeWidth={rail.isVdd ? '1.0' : '0.8'}
+                        opacity={rail.isVdd ? '0.45' : '0.35'}
                       />
                     );
                   })}
