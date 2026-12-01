@@ -439,7 +439,7 @@ export default function App() {
               return [...prev, nextStep];
             });
           } else if (ev.type === 'log' && ev.delta) {
-            setStageLiveLog(prev => (prev + ev.delta).slice(-8000));
+            setStageLiveLog(prev => (prev + ev.delta).slice(-32000));
           } else if (ev.type === 'done' && ev.project) {
             finalProject = ev.project;
           } else if (ev.type === 'error') {

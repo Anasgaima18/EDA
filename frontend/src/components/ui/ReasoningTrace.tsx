@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Brain, CheckCircle2, ChevronDown, ChevronRight, Loader2, XCircle } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Brain, CheckCircle2, ChevronDown, ChevronRight, Loader2, Maximize2, Minimize2, XCircle } from "lucide-react";
 
 export interface ThinkingStep {
   id: string;
@@ -29,6 +29,14 @@ export const ReasoningTrace: React.FC<ReasoningTraceProps> = ({
   doneLabel,
 }) => {
   const [open, setOpen] = useState<boolean>(true);
+  const [expandedLog, setExpandedLog] = useState<boolean>(false);
+  const preRef = useRef<HTMLPreElement | null>(null);
+
+  useEffect(() => {
+    if (isStreaming && preRef.current) {
+      preRef.current.scrollTop = preRef.current.scrollHeight;
+    }
+  }, [thinkingText, isStreaming, open]);
 
   useEffect(() => {
     const hasFailed = steps.some((s) => s.status === "failed");
@@ -102,9 +110,26 @@ export const ReasoningTrace: React.FC<ReasoningTraceProps> = ({
           )}
 
           {thinkingText && (
-            <pre className="p-2 rounded bg-zinc-900/70 border border-zinc-800/70 text-[10px] text-zinc-400 whitespace-pre-wrap max-h-40 overflow-y-auto leading-relaxed">
-              {thinkingText.trim()}
-            </pre>
+            <div className="relative">
+              <div className="flex justify-end mb-1">
+                <button
+                  type="button"
+                  onClick={() => setExpandedLog((e) => !e)}
+                  className="inline-flex items-center space-x-1 text-[10px] text-zinc-400 hover:text-zinc-200 px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 cursor-pointer"
+                >
+                  {expandedLog ? <Minimize2 className="w-2.5 h-2.5" /> : <Maximize2 className="w-2.5 h-2.5" />}
+                  <span>{expandedLog ? "Compact" : "Full Log"}</span>
+                </button>
+              </div>
+              <pre
+                ref={preRef}
+                className={`p-2 rounded bg-zinc-900/70 border border-zinc-800/70 text-[10px] text-zinc-400 whitespace-pre-wrap overflow-y-auto leading-relaxed ${
+                  expandedLog ? "max-h-none" : "max-h-80"
+                }`}
+              >
+                {thinkingText.trim()}
+              </pre>
+            </div>
           )}
         </div>
       )}
