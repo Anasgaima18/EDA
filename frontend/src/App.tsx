@@ -980,7 +980,12 @@ export default function App() {
               {executing && !runningAll ? (
                 <>
                   <Activity className="w-3.5 h-3.5 animate-spin text-blue-400" />
-                  <span>Running Stage {selectedStage}...</span>
+                  <span>
+                    Running Stage {selectedStage}
+                    {stageSteps.find((s) => s.status === 'running')
+                      ? ` · ${stageSteps.find((s) => s.status === 'running')!.title.slice(0, 28)}...`
+                      : '...'}
+                  </span>
                 </>
               ) : (
                 <>

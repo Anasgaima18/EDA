@@ -142,8 +142,27 @@ class EDAPlatformService:
 
         yield f"data: {json.dumps({'type': 'step', 'id': 'prep', 'title': 'Validating prerequisites & preparing isolated workspace', 'status': 'running'})}\n\n"
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
@@ -183,8 +202,27 @@ class EDAPlatformService:
         wf = p["workflow_type"]
         q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 for stg_num in range(1, 8):
                     sid = f"stage_{stg_num}"
@@ -358,8 +396,27 @@ class EDAPlatformService:
 
         yield f"data: {json.dumps({'type': 'step', 'id': 'prep', 'title': 'Validating prerequisites & preparing isolated workspace', 'status': 'running'})}\n\n"
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
@@ -399,8 +456,27 @@ class EDAPlatformService:
         wf = p["workflow_type"]
         q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 for stg_num in range(1, 8):
                     sid = f"stage_{stg_num}"
@@ -841,8 +917,27 @@ class EDAPlatformService:
 
         yield f"data: {json.dumps({'type': 'step', 'id': 'prep', 'title': 'Validating prerequisites & preparing isolated workspace', 'status': 'running'})}\n\n"
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
@@ -882,8 +977,27 @@ class EDAPlatformService:
         wf = p["workflow_type"]
         q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 for stg_num in range(1, 8):
                     sid = f"stage_{stg_num}"
@@ -989,8 +1103,27 @@ class EDAPlatformService:
 
         yield f"data: {json.dumps({'type': 'step', 'id': 'prep', 'title': 'Validating prerequisites & preparing isolated workspace', 'status': 'running'})}\n\n"
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
@@ -1030,8 +1163,27 @@ class EDAPlatformService:
         wf = p["workflow_type"]
         q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 for stg_num in range(1, 8):
                     sid = f"stage_{stg_num}"
@@ -1416,8 +1568,27 @@ class EDAPlatformService:
 
         yield f"data: {json.dumps({'type': 'step', 'id': 'prep', 'title': 'Validating prerequisites & preparing isolated workspace', 'status': 'running'})}\n\n"
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
@@ -1457,8 +1628,27 @@ class EDAPlatformService:
         wf = p["workflow_type"]
         q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 for stg_num in range(1, 8):
                     sid = f"stage_{stg_num}"
@@ -1723,8 +1913,27 @@ quit
 
         yield f"data: {json.dumps({'type': 'step', 'id': 'prep', 'title': 'Validating prerequisites & preparing isolated workspace', 'status': 'running'})}\n\n"
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 q.put({"type": "step", "id": "prep", "title": "Validating prerequisites & preparing isolated workspace", "status": "done"})
                 q.put({"type": "step", "id": step_id, "title": step_title, "status": "running"})
@@ -1764,8 +1973,27 @@ quit
         wf = p["workflow_type"]
         q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 for stg_num in range(1, 8):
                     sid = f"stage_{stg_num}"
@@ -1861,8 +2089,27 @@ quit
         q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
         yield f"data: {json.dumps({'type': 'step', 'id': 'drc_prep', 'title': 'Loading Stage 5 GDSII & drc_report.lyrdb', 'status': 'running'})}\n\n"
 
+        def _on_tool_line(line: str) -> None:
+            q.put({"type": "log", "delta": line + "\n"})
+            if "IFP-0001" in line:
+                q.put({"type": "step", "id": "pnr_fp", "title": "Initialized SCL 1.2µm Floorplan & Rows", "status": "done"})
+            elif "PPL-0008" in line:
+                q.put({"type": "step", "id": "pnr_pins", "title": "Placed Left/Right IO Pins", "status": "done"})
+            elif "GPL-0084" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "Running RePlAce Global Placement", "status": "running"})
+            elif "GPL-1001" in line:
+                q.put({"type": "step", "id": "pnr_gpl", "title": "RePlAce Global Placement Complete", "status": "done"})
+            elif "DPL-0500" in line:
+                q.put({"type": "step", "id": "pnr_dpl", "title": "Detailed Placement Legalized", "status": "done"})
+            elif "DRT-0194" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "Running TritonRoute Detailed Routing (M1/M2)", "status": "running"})
+            elif "DRT-0198" in line:
+                q.put({"type": "step", "id": "pnr_drt", "title": "TritonRoute Detailed Routing Complete", "status": "done"})
+            elif "[KLAYOUT] Streamed" in line:
+                q.put({"type": "step", "id": "kl_gds", "title": "Streamed DEF -> Binary GDSII", "status": "done"})
+
         def _worker():
-            set_docker_log_callback(lambda line: q.put({"type": "log", "delta": line + "\n"}))
+            set_docker_log_callback(_on_tool_line)
             try:
                 q.put({"type": "step", "id": "drc_prep", "title": "Loading Stage 5 GDSII & drc_report.lyrdb", "status": "done"})
                 q.put({"type": "step", "id": "drc_fix", "title": "Running KLayout DRC-guided geometric repair & re-verification", "status": "running"})
