@@ -1863,7 +1863,7 @@ quit
 
     def fix_sim_stream(self, project_id: str):
         """SSE generator that auto-repairs failing Stage 2 RTL/testbench using OpenRouter + iverilog, then re-runs Stage 2."""
-        from orchestration.openrouter_engine import OpenRouterEngine, extract_verilog_metadata
+        from orchestration.openrouter_engine import OpenRouterAIEngine, extract_verilog_metadata
         q: "queue.Queue[Optional[Dict[str, Any]]]" = queue.Queue()
         yield f"data: {json.dumps({'type': 'step', 'id': 'sim_prep', 'title': 'Reading failing Stage 2 RTL, testbench & simulation log', 'status': 'running'})}\n\n"
 
@@ -1888,7 +1888,7 @@ quit
                     tb_code = f.read()
 
                 q.put({"type": "step", "id": "sim_prep", "title": "Reading failing Stage 2 RTL, testbench & simulation log", "status": "done"})
-                engine = OpenRouterEngine()
+                engine = OpenRouterAIEngine()
                 ok = False
                 sim_msg = err_txt.strip()
                 cur_rtl, cur_tb = rtl_code, tb_code

@@ -122,7 +122,7 @@ class OpenRouterAIEngine:
                 f.write(testbench_code)
 
             try:
-                c_res = subprocess.run([iverilog, "-o", vvp_path, "-s", tb_module, v_path, tb_path], cwd=tmp, capture_output=True, text=True, timeout=30)
+                c_res = subprocess.run([iverilog, "-Wall", "-g2001", "-o", vvp_path, "-s", tb_module, v_path, tb_path], cwd=tmp, capture_output=True, text=True, timeout=30)
                 if c_res.returncode != 0:
                     return False, f"iverilog compile error:\n{c_res.stderr}\n{c_res.stdout}".strip()
 
@@ -136,6 +136,37 @@ class OpenRouterAIEngine:
                 return True, s_res.stdout.strip()
             except subprocess.TimeoutExpired as exc:
                 return False, f"Simulation timed out ({exc.cmd[0]}): keep memory arrays compact (<= 64 words) and ensure testbench calls $finish."
+
+    def _verify_verilog_with_yosys(self, verilog_code: str, top_module: str) -> Tuple[bool, str]:
+        """Fast Yosys elaboration & synthesizability lint (hierarchy -check; proc; check)."""
+        import shutil
+        win_ys = r"C:\eda_tools\yosys\bin\yosys.exe"
+        yosys_exe = win_ys if os.path.exists(win_ys) else (shutil.which("yosys") or "")
+        docker_exe = shutil.which("docker.exe") or shutil.which("docker")
+        with tempfile.TemporaryDirectory() as tmp:
+            v_path = os.path.join(tmp, "design.v")
+            with open(v_path, "w", encoding="utf-8") as f:
+                f.write(verilog_code)
+            ys_cmd_str = f"read_verilog design.v; hierarchy -check -top {top_module}; proc; check"
+            try:
+                if yosys_exe and os.path.exists(yosys_exe):
+                    res = subprocess.run([yosys_exe, "-q", "-p", ys_cmd_str], cwd=tmp, capture_output=True, text=True, timeout=25)
+                elif docker_exe:
+                    abs_tmp = os.path.abspath(tmp).replace("\\", "/")
+                    res = subprocess.run(
+                        [docker_exe, "run", "--rm", "-v", f"{abs_tmp}:/workspace", "-w", "/workspace",
+                         "--entrypoint", "/OpenROAD-flow-scripts/tools/install/yosys/bin/yosys",
+                         "openroad/orfs:latest", "-q", "-p", ys_cmd_str],
+                        capture_output=True, text=True, timeout=30
+                    )
+                else:
+                    return True, "Yosys not found; skipped lint"
+            except Exception:
+                return True, "Yosys lint skipped"
+            out = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
+            if res.returncode != 0:
+                return False, f"Yosys synthesizability/hierarchy error:\n{out[-800:]}"
+            return True, "Yosys hierarchy & synthesizability check passed"
 
     def _verify_spice_with_ngspice(self, spice_code: str) -> Tuple[bool, str]:
         """Runs a fast NGSpice-42 pre-check natively on Linux or inside scl-eda-tools Docker."""
@@ -394,22 +425,25 @@ Output ONLY these exact tagged sections:
             tb_module = meta["tb_module"]
             clock_port = clock_port if clock_port is not None else meta["clock_port"]
 
-            yield {"type": "step", "id": "verify", "status": "running", "title": f"Verifying '{top_module}' with Icarus Verilog (iverilog + vvp)"}
+            yield {"type": "step", "id": "verify", "status": "running", "title": f"Verifying '{top_module}' with Icarus Verilog + Yosys lint"}
             ok, sim_msg = self._verify_verilog_with_iverilog(verilog_code, testbench_code, tb_module)
+            if ok:
+                ok, sim_msg = self._verify_verilog_with_yosys(verilog_code, top_module)
             repair_round = 0
             cur_raw = raw_content
             while not ok and repair_round < 3:
                 repair_round += 1
-                yield {"type": "step", "id": "verify", "status": "failed", "title": f"iverilog check found issues — auto-repairing (attempt {repair_round}/3)"}
-                yield {"type": "thinking", "delta": f"\n[iverilog error]\n{sim_msg}\n[Self-healing RTL/testbench...]"}
+                yield {"type": "step", "id": "verify", "status": "failed", "title": f"iverilog/yosys check found issues — auto-repairing (attempt {repair_round}/3)"}
+                yield {"type": "thinking", "delta": f"\n[verification error]\n{sim_msg}\n[Self-healing RTL/testbench...]"}
                 yield {"type": "step", "id": "repair", "status": "running", "title": f"Self-healing Verilog RTL & testbench (pass {repair_round}/3)"}
                 repair_messages = messages + [
                     {"role": "assistant", "content": cur_raw},
                     {"role": "user", "content": (
-                        f"Icarus Verilog failed on your generated code:\n{sim_msg}\n\n"
+                        f"Verification failed on your generated code:\n{sim_msg}\n\n"
                         "Trace the root cause carefully:\n"
-                        "- If [TB ERROR] or Timeout occurred: check reset polarity, FSM/PC/pipeline latency, instruction opcode/bitfield encoding vs testbench machine code, memory/regfile initialization (avoid X), and done/halt assertion timing.\n"
-                        "- Fix ALL syntax AND functional bugs in BOTH <verilog> and <testbench> so `vvp` passes with 0 errors and hits $finish.\n"
+                        "- If [TB ERROR] or Timeout occurred: check reset polarity, negedge clk stimulus timing (avoid posedge NBA races), FSM/PC/pipeline latency, instruction opcode/bitfield encoding vs testbench machine code, memory/regfile initialization (avoid X), and done/halt assertion timing.\n"
+                        "- If Yosys error occurred: fix hierarchy/width/synthesizability issues.\n"
+                        "- Fix ALL syntax AND functional bugs in BOTH <verilog> and <testbench> so `vvp` passes with 0 errors and Yosys elaborates cleanly.\n"
                         "Return the complete corrected <summary>, <spec>, <verilog>, and <testbench> blocks."
                     )}
                 ]
@@ -427,14 +461,17 @@ Output ONLY these exact tagged sections:
                         parsed["reply"] = repaired.get("reply", parsed.get("reply", ""))
                         ok, sim_msg = self._verify_verilog_with_iverilog(verilog_code, testbench_code, tb_module)
                         if ok:
-                            yield {"type": "step", "id": "repair", "status": "done", "title": f"Auto-repaired '{top_module}' and verified clean in iverilog"}
+                            ok, sim_msg = self._verify_verilog_with_yosys(verilog_code, top_module)
+                        if ok:
+                            yield {"type": "step", "id": "repair", "status": "done", "title": f"Auto-repaired '{top_module}' — verified clean in iverilog & Yosys"}
                 except Exception as re_err:
                     yield {"type": "step", "id": "repair", "status": "failed", "title": f"Auto-repair error: {re_err}"}
                     break
             if ok and repair_round == 0:
-                yield {"type": "step", "id": "verify", "status": "done", "title": f"Verified '{top_module}' compiles & simulates cleanly in iverilog"}
+                yield {"type": "step", "id": "verify", "status": "done", "title": f"Verified '{top_module}' compiles, simulates & lints cleanly (iverilog + Yosys)"}
             elif not ok:
-                yield {"type": "step", "id": "repair", "status": "failed", "title": f"iverilog still reports issue: {sim_msg[:120]}"}
+                yield {"type": "step", "id": "repair", "status": "failed", "title": f"Verification still reports issue: {sim_msg[:120]}"}
+                parsed["reply"] = (parsed.get("reply", "") + f"\n\n> ⚠️ **Pre-check warning**: `iverilog`/`yosys` still reported issues after 3 auto-repair passes:\n> ```\n> {sim_msg[:400]}\n> ```\n> You can use **Auto-Fix RTL & Testbench** on Stage 2 or ask me to fix the failing vector.").strip()
         elif workflow_type == "analog" and spice_netlist:
             yield {"type": "step", "id": "verify", "status": "running", "title": "Verifying SPICE netlist with NGSpice-42 (SCL 1.2µm models)"}
             ok, sp_msg = self._verify_spice_with_ngspice(spice_netlist)

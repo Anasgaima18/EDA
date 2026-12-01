@@ -271,6 +271,8 @@ class DockerEDAAdapter:
         # Compute die size aligned to SCL 1.2um 30um row height & 42um IO halo (~30% utilization for fast 2-metal routing)
         core_side = max(360, int(((gate_count * 2200) ** 0.5) / 30) * 30 + 60)
         die_side = core_side + 84
+        droute_iters = 4 if gate_count <= 250 else 0
+        gpl_density = 0.45 if gate_count <= 250 else 0.35
 
         sdc_lines = (
             f"create_clock -name clk -period {clock_period_ns} [get_ports {clock_port}]\n"
@@ -292,7 +294,7 @@ make_tracks METAL2 -x_offset 2.4 -x_pitch 4.8 -y_offset 2.4 -y_pitch 4.8
 set_io_pin_constraint -direction INPUT -region left:*
 set_io_pin_constraint -direction OUTPUT -region right:*
 place_pins -hor_layers METAL1 -ver_layers METAL2
-global_placement -skip_initial_place -density 0.45
+global_placement -skip_initial_place -density {gpl_density}
 detailed_placement
 foreach net [[ord::get_db_block] getNets] {{
   if {{[$net getSigType] == "GROUND" || [$net getSigType] == "POWER"}} {{
@@ -300,8 +302,8 @@ foreach net [[ord::get_db_block] getNets] {{
   }}
 }}
 set_routing_layers -signal METAL1-METAL2
-global_route -congestion_iterations 15 -allow_congestion
-detailed_route -droute_end_iter 0
+global_route -congestion_iterations 20 -allow_congestion
+detailed_route -output_drc route_drc.rpt -clean_patches -droute_end_iter {droute_iters}
 write_def layout.def
 write_verilog {top_module}_routed.v
 report_design_area
