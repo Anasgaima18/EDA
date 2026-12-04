@@ -1,53 +1,342 @@
-* SCL 1.2um CMOS Technology Device Models (BSIM3v3 / Level 3 Approximation)
-* Process: SCL 1.2um 11-Mask Twin-Well CMOS
-* Nominal Supply: 5.0V, Temp: 25C
+* Official SCL 1.2um (C1D Process) BSIM3v3 Level 49 SPICE Models (tntp49_5v)
 
-.model nmos_scl nmos (
-+ level=3
-+ tox=2.5e-8
-+ nsub=3.5e16
-+ vto=0.75
-+ u0=650
-+ kp=5.5e-5
-+ gamma=0.6
-+ phi=0.65
-+ rd=15
-+ rs=15
-+ cbd=2.0e-14
-+ cbs=2.0e-14
-+ cj=2.5e-4
-+ cjsw=3.5e-10
-+ cgso=3.0e-10
-+ cgdo=3.0e-10
-+ js=1.0e-6
-+ pb=0.8
-+ mj=0.5
-+ mjsw=0.33
-+ xj=0.3u
-+ ld=0.15u
-)
+*****BSIM3v3 model parameters for  C1D Process (STD PCO)**********
+*****    Extracted from Lot no. s9931003.f1; wafer no.18   *********
+***** BY                    DATE            DESCRIPTION
+***** Sandeep            5-6/01/05         Modell Flags VERSION and HSPVER added to both files
+*****                                      VDDM Removed       
+***** Sandeep            20/01/05          Negative VTH0 for PMOS********
+*****TNTP parameters******
 
-.model pmos_scl pmos (
-+ level=3
-+ tox=2.5e-8
-+ nsub=2.5e16
-+ vto=-0.80
-+ u0=220
-+ kp=2.2e-5
-+ gamma=0.5
-+ phi=0.65
-+ rd=25
-+ rs=25
-+ cbd=2.5e-14
-+ cbs=2.5e-14
-+ cj=3.0e-4
-+ cjsw=4.0e-10
-+ cgso=3.0e-10
-+ cgdo=3.0e-10
-+ js=1.0e-6
-+ pb=0.8
-+ mj=0.5
-+ mjsw=0.33
-+ xj=0.35u
-+ ld=0.18u
-)
+
+.MODEL N NMOS
+   +  LEVEL      49 
+   +  VERSION    3.2
+   +  HSPVER     98.2
+   +  TOX        2.3600E-08
+   +  XJ         2.0000E-07   
+   +  VTH0       7.8811E-01 
+   +  K1         1.0409E+00   
+   +  K2        -6.9670E-02  
+   +  K3         5.0564E+01  
+   +  K3B       -6.3260E+00  
+   +  W0         6.4755E-06  
+   +  NLX        0.0000E+00   
+   +  DVT0W      0.0000E+00  
+   +  DVT1W      0.0000E+00   
+   +  DVT2W      0.0000E+00  
+   +  DVT0       1.5064E+00   
+   +  DVT1       3.0355E-01   
+   +  DVT2      -1.2026E-01  
+   +  U0         5.7962E+02  
+   +  UA         1.2424E-09  
+   +  UB         0.0000E+00  
+   +  UC         0.0000E+00   
+   +  VSAT       8.3849E+04   
+   +  A0         1.0123E+00   
+   +  AGS        1.5945E-01  
+   +  B0         0.0000E+00   
+   +  B1         0.0000E+00   
+   +  KETA      -9.0751E-03  
+   +  A1         0.0000E+00   
+   +  A2         1.0000E+00   
+   +  RDSW       2.7326E+03  
+   +  PRWG       0.0000E+00  
+   +  PRWB      -1.0000E-03 
+   +  WR         1.0000E+00   
+   +  WINT       5.6436E-07  
+   +  LINT       1.0655E-07   
+   +  DWG        0.0000E+00  
+   +  DWB        2.4673E-08   
+   +  VOFF      -5.6201E-02  
+   +  NFACTOR    6.2438E-01   
+   +  ETA0       1.7238E+00  
+   +  ETAB       2.0000E+00 
+   +  DSUB       8.5102E+00  
+   +  CIT        0.0000E+00  
+   +  CDSC       2.4000E-04  
+   +  CDSCD      0.0000E+00  
+   +  CDSCB      0.0000E+00  
+   +  PCLM       1.3893E+00  
+   +  PDIBLC1    2.8239E-01  
+   +  PDIBLC2    1.2083E-02  
+   +  PDIBLCB   -2.8245E-01 
+   +  DROUT      6.3383E-01  
+   +  PSCBE1     4.9547E+08   
+   +  PSCBE2     1.0000E-03   
+   +  PVAG       0.0000E+00   
+   +  DELTA      1.0000E-03  
+   +  NQSMOD     0.0000E+00
+   +  MOBMOD     1.0000E+00
+   +  CAPMOD     1.0000E+00
+   +  RSH        30
+   +  TREF       2.7000E+01
+   +   CJ         5.5E-04
+   +   PB         0.77
+   +   MJ         0.44
+   +   CJSW       0.81E-9
+   +   JS         0.3E-3
+   +   JSW        0.09E-9
+   +   MJSW       0.39
+   +   PJW        0.75
+   +   CGBO      1E-10
+   +   CGDO      8E-11
+   +   CGSO      8E-11
+   +   RSH        30
+   +   TCV        1.62E-3
+   +   BEX       -1.4
+   +   AF         0.840097
+   +   KF         9.941192e-26
+ 
+
+
+
+.MODEL P PMOS
+   +  LEVEL      49 
+   +  VERSION    3.2
+   +  HSPVER     98.2 
+   +  TOX        2.3600E-08
+   +  XJ         2.0000E-07
+   +  VTH0      -7.8481E-01
+   +  K1         6.3688E-01
+   +  K2        -2.1859E-02
+   +  K3        -3.8823E+01
+   +  K3B       -2.2065E+00
+   +  W0        -4.9936E-06
+   +  NLX        2.3613E-07
+   +  DVT0W      0.0000E+00
+   +  DVT1W      0.0000E+00
+   +  DVT2W      0.0000E+00
+   +  DVT0       2.4412E+00
+   +  DVT1       2.9842E-01
+   +  DVT2      -1.2463E-01
+   +  U0         2.4360E+02
+   +  UA         3.5990E-09
+   +  UB         1.1787E-18
+   +  UC         0.0000E+00
+   +  VSAT       1.8059E+05
+   +  A0         1.4413E+00
+   +  AGS        1.9688E-01
+   +  B0         0.0000E+00
+   +  B1         0.0000E+00
+   +  KETA       5.8500E-04
+   +  A1         1.2213E-01
+   +  A2         3.1897E-03
+   +  RDSW       4.9152E+03
+   +  PRWG      -7.1992E-02
+   +  PRWB       4.1797E-02
+   +  WR         1.0000E+00
+   +  WINT       5.2867E-07
+   +  LINT       2.9108E-07
+   +  DWG        0.0000E+00
+   +  DWB        6.0279E-08
+   +  VOFF       1.4637E-02
+   +  NFACTOR    3.7945E-01
+   +  ETA0      -8.0579E-03
+   +  ETAB      -1.8385E+00
+   +  DSUB       1.0110E+00
+   +  CIT        0.0000E+00
+   +  CDSC       2.4000E-04
+   +  CDSCD      0.0000E+00
+   +  CDSCB      0.0000E+00
+   +  PCLM       3.5786E+00
+   +  PDIBLC1    2.1250E+00
+   +  PDIBLC2    3.9146E-02
+   +  PDIBLCB    1.0759E-01
+   +  DROUT      5.7988E-01
+   +  PSCBE1     2.2680E+10
+   +  PSCBE2     1.0000E-10
+   +  PVAG       0.0000E+00
+   +  DELTA      1.0000E-03
+   +  MOBMOD     1.0000E+00
+   +  CAPMOD     1.0000E+00
+   +  NQSMOD     0.0000E+00
+   +  RSH        68.0
+   +  TREF       2.7000E+01
+   +   CJ        3.5E-04
+   +   PB        0.75
+   +   MJ        0.49
+   +   CJSW      5.1E-10
+   +   IJS       0.3E-3
+   +   JSW       0.09E-9
+   +   MJW       0.4
+   +   PJW       0.7
+   +   CGBO     1E-10
+   +   CGDO     4E-10
+   +   CGSO     4E-10
+   +   RSH       68.0
+   +   TCV       2.0E-3
+   +   BEX       -1.6
+   +   AF        0.7596067
+   +   KF        2.298355e-28
+
+* Aliases for nmos_scl / pmos_scl
+*****BSIM3v3 model parameters for  C1D Process (STD PCO)**********
+*****    Extracted from Lot no. s9931003.f1; wafer no.18   *********
+***** BY                    DATE            DESCRIPTION
+***** Sandeep            5-6/01/05         Modell Flags VERSION and HSPVER added to both files
+*****                                      VDDM Removed       
+***** Sandeep            20/01/05          Negative VTH0 for PMOS********
+*****TNTP parameters******
+
+
+.MODEL nmos_scl NMOS
+   +  LEVEL      49 
+   +  VERSION    3.2
+   +  HSPVER     98.2
+   +  TOX        2.3600E-08
+   +  XJ         2.0000E-07   
+   +  VTH0       7.8811E-01 
+   +  K1         1.0409E+00   
+   +  K2        -6.9670E-02  
+   +  K3         5.0564E+01  
+   +  K3B       -6.3260E+00  
+   +  W0         6.4755E-06  
+   +  NLX        0.0000E+00   
+   +  DVT0W      0.0000E+00  
+   +  DVT1W      0.0000E+00   
+   +  DVT2W      0.0000E+00  
+   +  DVT0       1.5064E+00   
+   +  DVT1       3.0355E-01   
+   +  DVT2      -1.2026E-01  
+   +  U0         5.7962E+02  
+   +  UA         1.2424E-09  
+   +  UB         0.0000E+00  
+   +  UC         0.0000E+00   
+   +  VSAT       8.3849E+04   
+   +  A0         1.0123E+00   
+   +  AGS        1.5945E-01  
+   +  B0         0.0000E+00   
+   +  B1         0.0000E+00   
+   +  KETA      -9.0751E-03  
+   +  A1         0.0000E+00   
+   +  A2         1.0000E+00   
+   +  RDSW       2.7326E+03  
+   +  PRWG       0.0000E+00  
+   +  PRWB      -1.0000E-03 
+   +  WR         1.0000E+00   
+   +  WINT       5.6436E-07  
+   +  LINT       1.0655E-07   
+   +  DWG        0.0000E+00  
+   +  DWB        2.4673E-08   
+   +  VOFF      -5.6201E-02  
+   +  NFACTOR    6.2438E-01   
+   +  ETA0       1.7238E+00  
+   +  ETAB       2.0000E+00 
+   +  DSUB       8.5102E+00  
+   +  CIT        0.0000E+00  
+   +  CDSC       2.4000E-04  
+   +  CDSCD      0.0000E+00  
+   +  CDSCB      0.0000E+00  
+   +  PCLM       1.3893E+00  
+   +  PDIBLC1    2.8239E-01  
+   +  PDIBLC2    1.2083E-02  
+   +  PDIBLCB   -2.8245E-01 
+   +  DROUT      6.3383E-01  
+   +  PSCBE1     4.9547E+08   
+   +  PSCBE2     1.0000E-03   
+   +  PVAG       0.0000E+00   
+   +  DELTA      1.0000E-03  
+   +  NQSMOD     0.0000E+00
+   +  MOBMOD     1.0000E+00
+   +  CAPMOD     1.0000E+00
+   +  RSH        30
+   +  TREF       2.7000E+01
+   +   CJ         5.5E-04
+   +   PB         0.77
+   +   MJ         0.44
+   +   CJSW       0.81E-9
+   +   JS         0.3E-3
+   +   JSW        0.09E-9
+   +   MJSW       0.39
+   +   PJW        0.75
+   +   CGBO      1E-10
+   +   CGDO      8E-11
+   +   CGSO      8E-11
+   +   RSH        30
+   +   TCV        1.62E-3
+   +   BEX       -1.4
+   +   AF         0.840097
+   +   KF         9.941192e-26
+ 
+
+
+
+.MODEL pmos_scl PMOS
+   +  LEVEL      49 
+   +  VERSION    3.2
+   +  HSPVER     98.2 
+   +  TOX        2.3600E-08
+   +  XJ         2.0000E-07
+   +  VTH0      -7.8481E-01
+   +  K1         6.3688E-01
+   +  K2        -2.1859E-02
+   +  K3        -3.8823E+01
+   +  K3B       -2.2065E+00
+   +  W0        -4.9936E-06
+   +  NLX        2.3613E-07
+   +  DVT0W      0.0000E+00
+   +  DVT1W      0.0000E+00
+   +  DVT2W      0.0000E+00
+   +  DVT0       2.4412E+00
+   +  DVT1       2.9842E-01
+   +  DVT2      -1.2463E-01
+   +  U0         2.4360E+02
+   +  UA         3.5990E-09
+   +  UB         1.1787E-18
+   +  UC         0.0000E+00
+   +  VSAT       1.8059E+05
+   +  A0         1.4413E+00
+   +  AGS        1.9688E-01
+   +  B0         0.0000E+00
+   +  B1         0.0000E+00
+   +  KETA       5.8500E-04
+   +  A1         1.2213E-01
+   +  A2         3.1897E-03
+   +  RDSW       4.9152E+03
+   +  PRWG      -7.1992E-02
+   +  PRWB       4.1797E-02
+   +  WR         1.0000E+00
+   +  WINT       5.2867E-07
+   +  LINT       2.9108E-07
+   +  DWG        0.0000E+00
+   +  DWB        6.0279E-08
+   +  VOFF       1.4637E-02
+   +  NFACTOR    3.7945E-01
+   +  ETA0      -8.0579E-03
+   +  ETAB      -1.8385E+00
+   +  DSUB       1.0110E+00
+   +  CIT        0.0000E+00
+   +  CDSC       2.4000E-04
+   +  CDSCD      0.0000E+00
+   +  CDSCB      0.0000E+00
+   +  PCLM       3.5786E+00
+   +  PDIBLC1    2.1250E+00
+   +  PDIBLC2    3.9146E-02
+   +  PDIBLCB    1.0759E-01
+   +  DROUT      5.7988E-01
+   +  PSCBE1     2.2680E+10
+   +  PSCBE2     1.0000E-10
+   +  PVAG       0.0000E+00
+   +  DELTA      1.0000E-03
+   +  MOBMOD     1.0000E+00
+   +  CAPMOD     1.0000E+00
+   +  NQSMOD     0.0000E+00
+   +  RSH        68.0
+   +  TREF       2.7000E+01
+   +   CJ        3.5E-04
+   +   PB        0.75
+   +   MJ        0.49
+   +   CJSW      5.1E-10
+   +   IJS       0.3E-3
+   +   JSW       0.09E-9
+   +   MJW       0.4
+   +   PJW       0.7
+   +   CGBO     1E-10
+   +   CGDO     4E-10
+   +   CGSO     4E-10
+   +   RSH       68.0
+   +   TCV       2.0E-3
+   +   BEX       -1.6
+   +   AF        0.7596067
+   +   KF        2.298355e-28

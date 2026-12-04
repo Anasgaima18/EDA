@@ -58,7 +58,7 @@ RUN ln -sfn /app/pdk/scl120 /pdk && mkdir -p /app/artifacts
 EXPOSE 8000
 
 ENV PORT=8000
-ENV SCL_LIB_PATH=/app/pdk/scl120/scl120_stdcells.lib
-ENV SCL_GENLIB_PATH=/app/pdk/scl120/scl120_stdcells.genlib
+ENV SCL_LIB_PATH=/app/pdk/scl120/c1d_digital/c1d_core_typ.lib
+ENV SCL_GENLIB_PATH=/app/pdk/scl120/c1d_digital/c1d_core.genlib
 
 CMD ["sh", "-c", "python3 -m uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

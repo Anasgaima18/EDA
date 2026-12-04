@@ -191,16 +191,16 @@ export const InteractiveGDSViewer: React.FC<GDSViewerProps> = ({
                 if (m[1] !== 'PIN') curNet.instIds.push(m[1]);
               }
             }
-            // Parse + ROUTED METAL1/METAL2 or NEW METAL1/METAL2
-            const routeM = line.match(/^(?:\+\s+ROUTED|NEW)\s+(METAL1|METAL2)\s+(.*)$/);
+            // Parse + ROUTED metal1/metal2 or NEW metal1/metal2 (case-insensitive for C1D & legacy)
+            const routeM = line.match(/^(?:\+\s+ROUTED|NEW)\s+(METAL1|METAL2|metal1|metal2)\s+(.*)$/);
             if (routeM) {
-              const layer = routeM[1] as 'METAL1' | 'METAL2';
+              const layer = routeM[1].toUpperCase() as 'METAL1' | 'METAL2';
               const rest = routeM[2];
               const coords = [...rest.matchAll(/\(\s*(-?\d+|\*)\s+(-?\d+|\*)\s*\)/g)];
               if (coords.length >= 1) {
                 const x1 = coords[0][1] === '*' ? 0 : parseInt(coords[0][1], 10) / units;
                 const y1 = coords[0][2] === '*' ? 0 : parseInt(coords[0][2], 10) / units;
-                if (rest.includes('via1') && coords.length === 1) {
+                if (rest.toLowerCase().includes('via1') && coords.length === 1) {
                   curNet.vias.push({ x: x1, y: y1 });
                 } else {
                   let prevX = x1;
@@ -212,7 +212,7 @@ export const InteractiveGDSViewer: React.FC<GDSViewerProps> = ({
                     prevX = nx;
                     prevY = ny;
                   }
-                  if (rest.includes('via1')) {
+                  if (rest.toLowerCase().includes('via1')) {
                     curNet.vias.push({ x: prevX, y: prevY });
                   }
                 }
@@ -228,13 +228,26 @@ export const InteractiveGDSViewer: React.FC<GDSViewerProps> = ({
             const yUm = parseInt(m[4], 10) / units;
             const orient = m[5];
 
+            const isC1D = rowsList.some(r => r.wUm > 0) || /^[A-Z]{2,4}[A-Z0-9]*\d{2}$/.test(cType);
+            const fallbackCat = cType.startsWith('INV') || cType.startsWith('BUF') ? 'inv'
+              : (cType.startsWith('DF') || cType.startsWith('LT')) ? 'dff'
+              : (cType.startsWith('NND') || cType.startsWith('AND')) ? 'nand'
+              : (cType.startsWith('NOR') || cType.startsWith('OR')) ? 'nor'
+              : (cType.startsWith('XOR') || cType.startsWith('XNR') || cType.startsWith('MUX')) ? 'complex'
+              : 'other';
+            const fallbackColor = fallbackCat === 'inv' ? '#38bdf8'
+              : fallbackCat === 'dff' ? '#f43f5e'
+              : fallbackCat === 'nand' ? '#34d399'
+              : fallbackCat === 'nor' ? '#fbbf24'
+              : fallbackCat === 'complex' ? '#a855f7'
+              : '#94a3b8';
             const spec = SCL_CELL_SPECS[cType] || {
-              widthUm: 24.0,
-              heightUm: 30.0,
-              category: 'other',
-              color: '#94a3b8',
-              desc: `${cType} Standard Cell`,
-              pins: ['A', 'Y', 'VDD', 'VSS']
+              widthUm: fallbackCat === 'dff' ? 36.0 : fallbackCat === 'inv' ? 12.0 : 24.0,
+              heightUm: isC1D ? 48.7 : 30.0,
+              category: fallbackCat,
+              color: fallbackColor,
+              desc: `${cType} Standard Cell (SCL 1.2µm C1D)`,
+              pins: ['A', 'Q', 'VDD', 'VSS']
             };
 
             const distCenter = Math.abs(xUm - dWidth / 2) / (dWidth / 2);

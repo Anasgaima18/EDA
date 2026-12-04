@@ -85,18 +85,19 @@ class DockerEDAAdapter:
         for fname in filenames:
             src = os.path.join(PDK_DIR, fname)
             if os.path.exists(src):
-                shutil.copy2(src, os.path.join(work_dir, fname))
+                shutil.copy2(src, os.path.join(work_dir, os.path.basename(fname)))
 
     def _scan_artifacts(self, work_dir: str, extra_exts: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         valid_exts = set(["def", "gds", "spef", "rpt", "log", "v", "vcd", "json", "lyrdb", "raw", "cir", "sp"])
         if extra_exts:
             valid_exts.update(extra_exts)
+        pdk_prefixes = ("scl120_", "c1d_", "tech_c1d", "core_c1d", "c1d.v")
         artifacts = []
         for f in sorted(os.listdir(work_dir)):
             f_path = os.path.join(work_dir, f)
             if os.path.isfile(f_path) and os.path.getsize(f_path) > 0:
                 ext = f.split(".")[-1].lower()
-                if ext in valid_exts and not f.startswith("scl120_"):
+                if ext in valid_exts and not f.startswith(pdk_prefixes):
                     artifacts.append({
                         "name": f,
                         "type": ext,
@@ -259,20 +260,23 @@ class DockerEDAAdapter:
         timeout_sec: int = 300,
         clock_port: str = "clk"
     ) -> ToolExecutionResult:
-        """Runs real OpenROAD floorplan, placement, global & detailed routing (TritonRoute)."""
-        self._copy_pdk_files(work_dir, ["scl120_tech.lef", "scl120_stdcells.lef", "scl120_stdcells.lib"])
+        """Runs real OpenROAD floorplan, placement, global & detailed routing (TritonRoute) with official SCL C1D PDK."""
+        self._copy_pdk_files(work_dir, [
+            "c1d_digital/tech_c1d.lef",
+            "c1d_digital/core_c1d.lef",
+            "c1d_digital/c1d_core_typ.lib",
+        ])
 
         netlist_path = os.path.join(work_dir, netlist_filename)
-        gate_count = 100
+        gate_count = 50
         if os.path.exists(netlist_path):
             with open(netlist_path, "r") as f:
-                gate_count = max(10, len(re.findall(r"(BUFX1|INVX1|NAND2X1|NOR2X1|AND2X1|OR2X1|XOR2X1|XNOR2X1|DFFHQX1)\s+", f.read())))
+                gate_count = max(10, len(re.findall(r"^\s*[A-Z][A-Z0-9_]+\s+\S+\s*\(", f.read(), re.MULTILINE)))
 
-        # Compute die size aligned to SCL 1.2um 30um row height & 42um IO halo (~30% utilization for fast 2-metal routing)
-        core_side = max(360, int(((gate_count * 2200) ** 0.5) / 30) * 30 + 60)
-        die_side = core_side + 84
+        # Official C1D: SITE CORE height=48.7um, odd rows removed -> ~97.4um row pitch, density 0.23
+        core_side = max(487, int(((gate_count * 6500) ** 0.5) / 97.4 + 1) * 98)
+        die_side = core_side + 100
         droute_iters = 4 if gate_count <= 250 else 0
-        gpl_density = 0.45 if gate_count <= 250 else 0.35
 
         sdc_lines = (
             f"create_clock -name clk -period {clock_period_ns} [get_ports {clock_port}]\n"
@@ -282,28 +286,36 @@ class DockerEDAAdapter:
             else f"set_max_delay {clock_period_ns} -from [all_inputs] -to [all_outputs]"
         )
 
-        tcl_script = f"""read_lef scl120_tech.lef
-read_lef scl120_stdcells.lef
-read_liberty scl120_stdcells.lib
+        tcl_script = f"""read_liberty c1d_core_typ.lib
+read_lef tech_c1d.lef
+read_lef core_c1d.lef
 read_verilog {netlist_filename}
 link_design {top_module}
 {sdc_lines}
-initialize_floorplan -die_area {{0 0 {die_side} {die_side}}} -core_area {{42 42 {die_side - 42} {die_side - 42}}} -site scl_core
-make_tracks METAL1 -x_offset 2.1 -x_pitch 4.2 -y_offset 2.1 -y_pitch 4.2
-make_tracks METAL2 -x_offset 2.4 -x_pitch 4.8 -y_offset 2.4 -y_pitch 4.8
+initialize_floorplan -site CORE -die_area {{0 0 {die_side} {die_side}}} -core_area {{50 50 {die_side - 50} {die_side - 50}}}
+set block [[ord::get_db_block] getRows]
+set count 0
+foreach row $block {{
+  if {{ [expr $count % 2] != 0 }} {{
+    odb::dbRow_destroy $row
+  }}
+  incr count
+}}
+make_tracks metal1 -x_offset 0.0 -x_pitch 4.0 -y_offset 0.0 -y_pitch 4.0
+make_tracks metal2 -x_offset 0.0 -x_pitch 4.2 -y_offset 0.0 -y_pitch 4.2
 set_io_pin_constraint -direction INPUT -region left:*
 set_io_pin_constraint -direction OUTPUT -region right:*
-place_pins -hor_layers METAL1 -ver_layers METAL2
-global_placement -skip_initial_place -density {gpl_density}
+place_pins -hor_layers metal1 -ver_layers metal2
+global_placement -skip_initial_place -density 0.23
 detailed_placement
 foreach net [[ord::get_db_block] getNets] {{
   if {{[$net getSigType] == "GROUND" || [$net getSigType] == "POWER"}} {{
     $net setSpecial
   }}
 }}
-set_routing_layers -signal METAL1-METAL2
+set_routing_layers -signal metal1-metal2 -clock metal1-metal2
 global_route -congestion_iterations 20 -allow_congestion
-detailed_route -output_drc route_drc.rpt -clean_patches -droute_end_iter {droute_iters}
+detailed_route -via_in_pin_bottom_layer metal1 -via_in_pin_top_layer metal2 -clean_patches -droute_end_iter {droute_iters}
 write_def layout.def
 write_verilog {top_module}_routed.v
 report_design_area
@@ -350,9 +362,12 @@ report_design_area
         netlist_filename: Optional[str] = None,
         timeout_sec: int = 180
     ) -> ToolExecutionResult:
-        """Runs real KLayout 0.28.16 DEF->GDSII stream + 11-Mask SCL 1.2um DRC deck."""
+        """Runs real KLayout 0.28.16 DEF->GDSII stream + official 11-Mask SCL 1.2um C1D DRC deck."""
         self._copy_pdk_files(work_dir, [
-            "scl120_tech.lef", "scl120_stdcells.lef", "scl120_drc.drc"
+            "c1d_digital/tech_c1d.lef",
+            "c1d_digital/core_c1d.lef",
+            "c1d_digital/core_c1d.gds",
+            "c1d_digital/c1d_drc.drc",
         ])
 
         # Step 1: Stream DEF -> GDSII using KLayout pya (script mounted at /pdk)
@@ -366,11 +381,11 @@ report_design_area
         if stream_res.status != "passed":
             return stream_res
 
-        # Step 2: Execute real 11-Mask KLayout DRC script
+        # Step 2: Execute official 11-Mask SCL C1D KLayout DRC script
         drc_res = self.run_container_tool(
-            tool_name="KLayout 0.28.16 Physical DRC (SCL 1.2µm 11-Mask)",
+            tool_name="KLayout 0.28.16 Physical DRC (Official SCL C1D 11-Mask)",
             work_dir=work_dir,
-            command=["klayout", "-b", "-r", "scl120_drc.drc", "-rd", "input=layout_pre_tapeout.gds"],
+            command=["klayout", "-b", "-r", "c1d_drc.drc", "-rd", "input=layout_pre_tapeout.gds", "-rd", "report1=drc_report.lyrdb"],
             timeout_sec=timeout_sec,
             image=self.image_name
         )
@@ -401,7 +416,7 @@ report_design_area
                 def_insts = len(re.findall(r"^\s*-\s+\S+\s+\S+\s+\+\s+PLACED", f.read(), re.MULTILINE))
         if netlist_filename and os.path.exists(os.path.join(work_dir, netlist_filename)):
             with open(os.path.join(work_dir, netlist_filename), "r") as f:
-                net_insts = len(re.findall(r"(BUFX1|INVX1|NAND2X1|NOR2X1|AND2X1|OR2X1|XOR2X1|XNOR2X1|DFFHQX1)\s+", f.read()))
+                net_insts = len(re.findall(r"^\s*[A-Z][A-Z0-9_]+\s+\S+\s*\(", f.read(), re.MULTILINE))
 
         lvs_match = (def_insts > 0) and (net_insts == 0 or def_insts >= net_insts)
 
@@ -435,8 +450,8 @@ report_design_area
         netlist_filename: Optional[str] = None,
         timeout_sec: int = 180
     ) -> ToolExecutionResult:
-        """Runs KLayout DRC-guided GDSII repair (klayout_drc_fix.py) and re-verifies with scl120_drc.drc."""
-        self._copy_pdk_files(work_dir, ["scl120_drc.drc"])
+        """Runs KLayout DRC-guided GDSII repair (klayout_drc_fix.py) and re-verifies with official c1d_drc.drc."""
+        self._copy_pdk_files(work_dir, ["c1d_digital/c1d_drc.drc"])
         gds_path = os.path.join(work_dir, "layout_pre_tapeout.gds")
         lyrdb_path = os.path.join(work_dir, "drc_report.lyrdb")
 
@@ -476,7 +491,7 @@ report_design_area
             last_res = self.run_container_tool(
                 tool_name="KLayout 0.28.16 Physical DRC (Post-Fix)",
                 work_dir=work_dir,
-                command=["klayout", "-b", "-r", "scl120_drc.drc", "-rd", "input=layout_pre_tapeout.gds"],
+                command=["klayout", "-b", "-r", "c1d_drc.drc", "-rd", "input=layout_pre_tapeout.gds", "-rd", "report1=drc_report.lyrdb"],
                 timeout_sec=timeout_sec,
                 image=self.image_name
             )
@@ -496,7 +511,7 @@ report_design_area
                 def_insts = len(re.findall(r"^\s*-\s+\S+\s+\S+\s+\+\s+PLACED", f.read(), re.MULTILINE))
         if netlist_filename and os.path.exists(os.path.join(work_dir, netlist_filename)):
             with open(os.path.join(work_dir, netlist_filename), "r") as f:
-                net_insts = len(re.findall(r"(BUFX1|INVX1|NAND2X1|NOR2X1|AND2X1|OR2X1|XOR2X1|XNOR2X1|DFFHQX1)\s+", f.read()))
+                net_insts = len(re.findall(r"^\s*[A-Z][A-Z0-9_]+\s+\S+\s*\(", f.read(), re.MULTILINE))
         lvs_match = (def_insts > 0) and (net_insts == 0 or def_insts >= net_insts)
 
         rpt_path = os.path.join(work_dir, "drc_lvs_report.rpt")
@@ -545,16 +560,19 @@ report_design_area
         timeout_sec: int = 180,
         clock_port: str = "clk"
     ) -> ToolExecutionResult:
-        """Runs real OpenSTA Multi-Corner Multi-Mode (WCS, TYP, BCF) via OpenROAD."""
+        """Runs real OpenSTA Multi-Corner Multi-Mode (WCS, TYP, BCF) via OpenROAD with official SCL C1D libs."""
         self._copy_pdk_files(work_dir, [
-            "scl120_tech.lef", "scl120_stdcells.lef",
-            "scl120_stdcells.lib", "scl120_stdcells_wcs.lib", "scl120_stdcells_bcf.lib"
+            "c1d_digital/tech_c1d.lef",
+            "c1d_digital/core_c1d.lef",
+            "c1d_digital/c1d_core_typ.lib",
+            "c1d_digital/c1d_core_max.lib",
+            "c1d_digital/c1d_core_min.lib",
         ])
 
         corners = [
-            ("slow_wcs", "Worst-Case Slow (WCS: 4.5V, 125C)", "scl120_stdcells_wcs.lib", 4.5, 125, "max"),
-            ("typical", "Typical Corner (TYP: 5.0V, 25C)", "scl120_stdcells.lib", 5.0, 25, "min_max"),
-            ("fast_bcf", "Best-Case Fast (BCF: 5.5V, -40C)", "scl120_stdcells_bcf.lib", 5.5, -40, "min"),
+            ("slow_wcs", "Worst-Case Slow (WCS: 4.5V, 125C)", "c1d_core_max.lib", 4.5, 125, "max"),
+            ("typical", "Typical Corner (TYP: 5.0V, 25C)", "c1d_core_typ.lib", 5.0, 25, "min_max"),
+            ("fast_bcf", "Best-Case Fast (BCF: 5.5V, -40C)", "c1d_core_min.lib", 5.5, -40, "min"),
         ]
 
         mcmm_summary: Dict[str, Any] = {}
@@ -572,8 +590,8 @@ report_design_area
 
         for c_key, c_label, lib_file, volt, temp, delay_mode in corners:
             tcl_name = f"sta_{c_key}.tcl"
-            tcl_content = f"""read_lef scl120_tech.lef
-read_lef scl120_stdcells.lef
+            tcl_content = f"""read_lef tech_c1d.lef
+read_lef core_c1d.lef
 read_liberty {lib_file}
 read_verilog {netlist_filename}
 link_design {top_module}
@@ -648,7 +666,11 @@ report_checks -path_delay {delay_mode} -fields {{slew cap input_pins}}
         timeout_sec: int = 180
     ) -> ToolExecutionResult:
         """Runs real KLayout 0.28.16 to stream final GDSII with seal ring & generate tapeout manifest."""
-        self._copy_pdk_files(work_dir, ["scl120_tech.lef", "scl120_stdcells.lef"])
+        self._copy_pdk_files(work_dir, [
+            "c1d_digital/tech_c1d.lef",
+            "c1d_digital/core_c1d.lef",
+            "c1d_digital/core_c1d.gds",
+        ])
         out_gds = f"{top_module}.gds"
 
         res = self.run_container_tool(

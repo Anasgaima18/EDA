@@ -1,0 +1,17 @@
+*****************************************************************************
+LIBRARY DATA    : HSPICE  compatible scl 1.2u C1D(DIODE) library data
+REVISION        : I
+AUTHOR          : SANDEEP/CHUMKI SAHA
+****Version		Date		By		Description**********
+****1.0			05-01-05	Sandeep		Created     *********
+****2.0			16-06-05	Sandeep		Model name change****
+
+*****************************************************************************
+
+        Directory contains following data
+
+************       *******************          *****************************
+DIODE              P+N well,N Well P sub
+                   N+ P Sub    
+******************************************************************************
+

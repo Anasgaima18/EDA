@@ -1,0 +1,57 @@
+****** C1d Typical Diode model parameters **********
+
+*** P+/N-well (isolated) diode. (Area : 600*200 um^2) *******
+.model dpdiffnwell d
++ IS 5.1935E-14
++ BV  28.2
++ IBV 1.366e-03
++ IKR 1.052e-03
++ N  1.2
++ IK 27.71e-03
++ RS 1.2438E+01
++ CJA 5.6616e-11
++ PB  0.915
++ EXA 0.497
++ CJP 1.9216e-12
++ PHP 0.881
++ EXP 0.459
++ PJ 0.13
+**********************************************
+
+*** N-well/P-substrate Diode. (Area : 300*300 um^2) ****
+.model dnwellpsub d
++ IS 8e-11
++ BV 80
++ IBV 1.365e-03
++ IKR 8.987e-04
++ N   1.6065
++ IK 30.09e-03
++ RS 27.184
++ CJA 9.801e-12
++ PB  1.00
++ EXA 0.469
++ CJP 0.39204e-12
++ PHP 1.28607
++ EXP 0.416
++ PJ  1.01125
+***********************************************
+
+***** N+/P-sub diode. ( Area : 600*200 um^2) ****
+.model dndiffpsub d
++ IS 15.9e-12
++ BV  21.6
++ IBV 1.365e-03
++ IKR 898.7e-04
++ N  1.45
++ IK 4.851e-03
++ RS 12
++ CJA 4.4736e-11
++ PB 0.776
++ EXA 0.513
++ CJP 2.472e-12
++ PHP 0.988
++ EXP 0.455
++ PJ  0.155
+
+
+

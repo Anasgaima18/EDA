@@ -1,0 +1,768 @@
+tech
+  format 33
+  SCL_C1D
+end
+
+version
+ version 2026-1
+ #Last Modified 17/02/2026
+ description "SCL_C1D  techfile, 2 metal layers"
+end
+
+#----------------------------------------------------------------------------------------
+#    
+#    Semi-Conductor Laboratory (SCL) Proprietary PDK
+#
+#    CONFIDENTIAL - Authorized use only under SCL Non-Disclosure Agreement (NDA).
+#
+#
+#    Distribution Terms:
+#     -  Provided SOLELY under SCL NDA for evaluation/internal use.
+#     -  No redistribution, sublicensing, or public disclosure permitted.
+#     -  Future open-sourcing by SCL under separate license/terms at SCL discretion.
+#
+#    Disclaimers:
+#     -  SCL NOT LIABLE for any damages or design failures happening due to magic tool bugs.
+#     -  User MUST validate all designs against SCL Process Design Kit (PDK)
+#        documentation and foundry specs.
+#     -  This file is designed for tech format 33, Magic 8.3 revision 579 or newer. 
+#  
+#    Acknowledgment
+#     -  PEX file created based on SCL process. Sample file "sample6m.tech" by 
+#        R. Timothy Edwards, MultiGiG, Inc. (November 2006), used as reference.
+#        Original source: http://opencircuitdesign.com/magic/archive/sample6m.tech
+#
+#----------------------------------------------------------------------------------------
+
+
+#--------------------------------------------
+# Tile planes
+#--------------------------------------------
+
+
+planes
+  well,w
+  active,a
+  poly,p
+  metal1,m1
+  metal2,m2
+  comment,c
+end
+
+#--------------------------------------------
+# Tile types
+#--------------------------------------------
+
+types
+  well    nwell,nw
+  well    pwell,pw
+  well    nwell_rev nw_rev
+  
+  well    nwell_res_area  
+  well    nwell_pin_area  
+  well    nwell_pin  
+  
+  active  DIFF,  diffusion
+  active  ntransistor,nfet
+  active  ptransistor,pfet
+  active  ndiffusion,ndiff
+  active  pdiffusion,pdiff
+  active  ndcontact,ndc
+  active  pdcontact,pdc
+  active  psubstratepdiff,ppdiff,ppd,psd
+  active  nsubstratendiff,nndiff,nnd,nsd
+  active  psubstratepcontact,ppc,psc
+  active  nsubstratencontact,nnc,nsc
+  active  boron_rev  pdiffusion
+  active  boron pdiffusion
+  active  CONT
+ 
+ 
+  ##Resistors
+  
+  active npolyreslayer,mrp1
+  active ppolyreslayer,mrp2
+  active nwellreslayer,mrp3
+  active ndiffreslayer,mrp4
+  active pdiffreslayer,mrp5
+  active respin
+ 
+  active  polysilicon,poly,p
+  active  polycontact,pcontact,pc
+
+  metal1  metal1,m1
+  metal1  rmetal1,rm1
+  metal1  MET1TXT
+  metal1  m2contact,m2cut,m2c,via,v
+  metal1  VIA1
+
+  #metal2
+  metal2  metal2,m2
+  metal2  rmetal2,rm2
+  metal2  pad
+  metal2  dummy_pad
+  metal2  MET2TXT
+  
+  #Diodes
+  active pdiffdiode
+  active ndiffdiode
+  active nwelldiode
+ 
+  comment comment
+  comment boundary,bound
+
+end
+
+#--------------------------------------------
+# Magic contact types
+#--------------------------------------------
+
+contact
+  pc poly metal1
+  ndc ndiff metal1
+  pdc pdiff metal1
+  nsc nsd metal1
+  psc psd metal1
+  m2c metal1 metal2
+  
+  nwell_pin	nwell_pin_area	metal1
+   
+end
+
+#--------------------------------------------
+# Layer aliases
+#--------------------------------------------
+
+aliases
+
+# Layer group definitions for making life easy when
+# writing/editing the techfile
+
+  allnfets	   nfet
+  allpfets 	   pfet
+  allfets 	   allnfets,allpfets
+
+  allnactivenonfet *ndiff,*nsd
+  allnactive	   allnactivenonfet,allnfets
+
+  allpactivenonfet *pdiff,*psd
+  allpactive	   allpactivenonfet,allpfets,boron
+
+  allactivenonfet  allnactivenonfet,allpactivenonfet
+  allactive	   allactivenonfet,allfets
+
+  allpolynonfet    *poly
+  allpoly	   allpolynonfet,allfets
+
+  allm1		   *m1,rm1,MET1TXT
+  allm2		   *m2,rm2,pad
+ 
+end
+
+#--------------------------------------------
+# Layer drawing styles
+#--------------------------------------------
+
+styles
+ styletype  mos
+
+  nwell     nwell 
+  nwell_rev nwell
+  pwell     pwell
+  DIFF      ndiffusion
+  ndiff     ndiffusion
+  pdiff     pdiffusion
+  boron     pdiffusion pdop_stripes
+  boron_rev pdiffusion pdop_stripes
+  pad       pwell
+  nsd	    ndiff_in_nwell  
+  psd	    pdiff_in_pwell
+  nfet      ntransistor ntransistor_stripes
+  pfet      ptransistor ptransistor_stripes
+  ndc       ndiffusion metal1 contact_X'es
+  pdc       pdiffusion metal1 contact_X'es
+  nsc       ndiff_in_nwell metal1 contact_X'es
+  psc       pdiff_in_pwell metal1 contact_X'es
+  poly      polysilicon
+  pc        poly_contact contact_X'es
+  metal1    20
+  rm1       metal1 poly_resist_stripes
+  m2contact metal1 metal2 via1arrow
+  metal2    metal2
+  rm2       metal2 poly_resist_stripes
+  #mrp1      poly_resist    poly_resist_stripes	ndop_stripes
+  #mrp2      poly_resist    poly_resist_stripes	pdop_stripes
+  mrp1      66
+  mrp2      69
+  mrp3      nwell   ndop_stripes
+  mrp4      ndiffusion    poly_resist_stripes	ndop_stripes
+  mrp5      pdiffusion    electrode_stripes	pdop_stripes
+  
+  CONT      32  contact_X'es
+  VIA1      38  contact_X'es
+  MET1TXT   24
+  MET2TXT   25
+    
+  npolyreslayer poly_resist    poly_resist_stripes	ndop_stripes
+  ppolyreslayer poly_resist    poly_resist_stripes	pdop_stripes
+  nwellreslayer nwell   ndop_stripes
+  
+  respin     5
+  pad        3
+  
+  pdiffdiode 44
+  ndiffdiode 80
+  nwelldiode 86
+  
+  dummy_pad  17
+  boundary   69
+  
+  boundary 69
+  MET1TXT 69
+ 
+  comment  comment
+  boundary subcircuit
+
+end
+
+#--------------------------------------------
+# Special paint/erase rules
+#--------------------------------------------
+
+compose
+  compose  nfet  poly  ndiff
+  compose  pfet  poly  pdiff
+  compose npolyreslayer poly npolyres
+  compose ppolyreslayer poly ppolyres
+  compose nwellreslayer nwell nwellres
+  compose pdiffreslayer pdiff pdiffres
+
+  paint  ndc   nwell  pdc
+  paint  nfet  nwell  pfet
+  paint  ndiff nwell  pdiff
+  paint  psd   nwell  nsd
+  paint  psc   nwell  nsc
+
+  paint  pdc   pwell  ndc
+  paint  pfet  pwell  nfet
+  paint  pdiff pwell  ndiff
+  paint  nsd   pwell  psd
+  paint  nsc   pwell  psc
+
+  paint  pad   m1     pad
+  paint  pad   m2c    pad
+  paint  pad   m2     pad
+  
+end
+
+#--------------------------------------------
+# Electrical connectivity
+#--------------------------------------------
+
+connect
+  *nwell,*nsd  *nwell,*nsd
+  *pwell,*psd  *pwell,*psd
+  *m1,MET1TXT  *m1,MET1TXT
+  *m2,MET2TXT  *m2,MET2TXT
+ 
+  *ndiff,*nsd  *ndiff,*nsd
+  *pdiff,*psd  *pdiff,*psd
+  *ndiff,*psd  *ndiff,*psd
+ 
+   poly,allfets *poly,allfets
+   pad          *m1,*m2,
+  
+  
+   allpactivenonfet allpactivenonfet
+   allnactivenonfet allnactivenonfet
+   
+   *nwell_pin_area	*nwell_pin_area
+    
+  end
+
+
+
+#--------------------------------------------
+# CIF/GDS output layer definitions
+#--------------------------------------------
+
+cifoutput
+
+ style lambda=0.09(generic)
+ scalefactor 90 nanometers
+ gridlimit 10
+ options calma-permissive-labels
+
+
+layer NWELL nwell
+calma 1 0
+
+layer DIFF allactive
+labels allactive
+calma  2 0
+
+layer nwell_rev nwell_rev
+calma 3 0
+
+layer POLY  allpoly
+calma  4 0
+
+layer boron boron
+calma   5 0
+
+layer boron_rev boron_rev
+calma  6 0
+
+layer CONT ndc,nsc,pdc,psc,pc
+calma  7 0
+
+layer MET1 allm1
+labels allm1 port
+calma 8 0
+
+layer MET1TXT
+labels	allm1 port
+calma 	8 7
+
+layer VIA1 m2c
+calma  9 0
+
+layer MET2 allm2
+labels allm2 port
+calma 10 0
+
+layer MET2TXT
+labels	allm2 port
+calma 	10 7
+
+layer pad pad
+calma 11 0
+
+layer mrp1 mrp1
+calma 43 0
+
+layer mrp2 mrp2
+calma 44 0
+	
+layer mrp3 mrp3
+calma 35 0
+	
+layer mrp4 mrp4 
+calma 45 0
+	
+layer mrp5 mrp5
+calma 46 0
+ 
+layer respin respin
+calma 36 0
+
+layer BOUND boundary
+calma 28 0
+
+	
+ render MET2 metal2	  1.0   1.7 
+ render VIA1 via	  0.8	1.5 
+ render MET1 metal1	  0.93   1.5 
+ render CONT via	  0.2   1.5
+ render POLY polysilicon  0.4   1.3
+ render DIFF ndiffusion  -0.3   0.3
+
+end
+
+#--------------------------------------------
+# CIF/GDS input layer definitions
+#--------------------------------------------
+
+cifinput
+
+style  lambda=0.09(generic)
+scalefactor  90 nanometers
+
+layer respin respin
+labels respin
+
+layer nwell NWELL
+labels NWELL
+
+layer pwell PWELL
+and-not NWELL
+labels PWELL
+
+layer nwell_rev nwell_rev
+labels nwell_rev
+
+layer boron_rev boron_rev
+labels boron_rev
+
+layer boron boron
+labels boron
+
+layer CONT CONT
+labels CONT
+
+layer poly POLY,rpoly
+labels POLY
+
+layer pad pad
+labels pad
+
+layer mrp1 mrp1
+labels mrp1
+
+layer mrp2 mrp2
+labels mrp2
+
+layer mrp3 mrp3
+labels mrp3
+
+layer mrp4 mrp4
+labels mrp4
+
+layer mrp5 mrp5
+labels mrp5
+
+layer ndiff DIFF
+and-not POLY
+and-not NWELL
+and-not boron
+labels DIFF
+
+layer pdiff DIFF
+and-not POLY
+and NWELL
+and boron
+labels DIFF
+
+layer nfet DIFF
+and POLY
+and-not NWELL
+and-not boron
+labels DIFF
+
+layer pfet DIFF
+and POLY
+and NWELL
+and boron
+labels DIFF
+
+layer nsd DIFF
+and-not POLY
+and NWELL
+and-not boron
+labels DIFF
+
+layer psd DIFF
+and-not NWELL
+and boron
+labels DIFF
+
+layer nsc CONT
+and MET1
+and DIFF
+and NWELL
+and-not boron
+ 
+layer psc CONT
+and MET1
+and DIFF
+and boron
+and-not NWELL
+ 
+layer ndc CONT
+and DIFF
+and-not boron
+and-not NWELL
+and MET1
+
+layer pdc CONT
+and MET1
+and DIFF
+and boron
+and NWELL
+
+layer pc CONT
+and POLY
+and-not DIFF
+and MET1
+
+layer  npolyres mrp1
+and polysilicon
+and-not boron
+labels polysilicon
+
+layer ppolyres mrp2
+and polysilicon
+and boron
+labels polysilicon
+ 
+layer  nwellres nwell
+and mrp3
+and-not boron
+labels nwell
+
+layer ndiffres DIFF
+and mrp4
+labels diff
+ 
+layer pdiffres DIFF
+and mrp5
+labels diff
+
+layer m1 MET1,MET1TXT
+and-not PAD
+labels MET1 
+labels MET1TXT port
+
+layer m2c VIA1
+and-not PAD
+and MET2
+and MET1
+labels VIA1
+
+
+layer m2 MET2,MET2TXT
+and-not PAD
+labels MET2
+labels MET2TXT port
+
+layer boundary BOUND
+labels BOUND
+
+layer comment COMMENT
+labels COMMENT
+
+layer pdiffdiode pdiffdiode
+layer nwelldiode nwelldiode
+layer ndiffdiode ndiffdiode
+layer dummy_pad dummy_pad
+
+templayer temp1 NWELL
+and 	  nwell_rev  
+and-not   POLY
+and-not   boron 
+and-not   boron_rev  
+
+templayer temp2 NWELL
+and 	  nwell_rev 
+and 	  DIFF 
+and-not   boron 
+and-not   boron_rev  
+
+templayer temp3 NWELL
+and 	  nwell_rev 
+and-not   boron 
+and-not   boron_rev  
+
+layer 	  nwell_res_area  mrp3    
+and  	  temp1
+
+layer 	  nwell_pin_area  respin   
+and  	  temp3
+
+layer 	  nwell_pin  respin  
+and  	  CONT
+and	  MET1 
+and  	  temp2
+
+
+
+
+
+calma NWELL    1 0
+
+calma DIFF     2 0
+
+calma nwell_rev 3 0
+
+calma POLY     4 0
+ 
+calma boron    5 0
+
+calma boron_rev 6 0
+
+calma CONT     7 0
+
+calma MET1     8 0
+
+calma MET1TXT  8 7
+
+calma VIA1     9 0
+
+calma MET2     10 0
+
+calma MET2TXT  10 7 
+ 
+calma pad      11 0
+ 
+calma mrp1     43 0
+
+calma mrp2     44 0
+
+calma mrp3     35 0
+
+calma mrp4     45 0
+
+calma mrp5     46 0
+ 
+calma respin   36 0
+
+calma pdiffdiode   37 0
+
+calma nwelldiode   38 0
+
+calma ndiffdiode   39 0
+
+calma dummy_pad   40 0
+ 
+calma BOUND    28 0
+
+end
+
+#--------------------------------------------
+# Device and Parasitic Extraction
+#--------------------------------------------
+
+
+extract
+ style lambda=0.09	variants (generic),(model)
+
+# Declare 9 centimicrons per database "lambda" unit
+ lambda 9
+
+# Declare that capacitor values are aF/um and aF/um^2
+ units microns
+
+ step     100
+ sidehalo 8
+ cscale 1
+
+ planeorder well     0
+ planeorder active   1
+ planeorder poly     2 
+ planeorder metal1   3
+ planeorder metal2   4
+ planeorder comment  5
+
+# All resistance and contact values are in milliohms per square
+
+ resist (*ndiff,nsd)/active	8600
+ resist (*pdiff,*psd)/active	11500
+ ##resist (nwell)/well		900000
+ ##resist (rpoly)/poly          1000000
+ 
+
+ resist (allpoly)/active	23000
+ resist (allm1)/metal1		50
+ resist (allm2)/metal2		30
+
+ resist (*nwell_pin_area)/well 8600
+
+ contact ndc,nsc 		8600
+ contact pdc,psc		11500
+ contact pc			6800
+ contact m2c			170
+
+ contact nwell_pin              0    
+
+#-------------------------------------------------------------------------
+# Parasitic capacitance values
+#-------------------------------------------------------------------------
+# All perimeter capacitance values are in aF/um
+# All area capacitance values are in aF/um^2
+# (determined by the value of "lambda" and "units" above)
+
+
+#poly
+ defaultsidewall    allpolynonfet active       0
+ defaultareacap     allpolynonfet active well  66
+ defaultperimeter   allpolynonfet active well  38
+
+#metal1
+ defaultsidewall    allm1 metal1       0
+ defaultareacap     allm1 metal1 well  27
+ defaultperimeter   allm1 metal1 well  24
+
+#metal1->diff
+ defaultoverlap     allm1 metal1 allactivenonfet active 44
+ defaultsideoverlap allm1 metal1 allactivenonfet active 38
+
+#metal1->poly
+ defaultoverlap     allm1 metal1 allpoly active 45
+ defaultsideoverlap allm1 metal1 allpoly active 38
+
+#metal2
+ defaultsidewall    allm2 metal2       0
+ defaultareacap     allm2 metal2 well  15
+ defaultperimeter   allm2 metal2 well  15
+
+#metal2->active
+ defaultoverlap     allm2 metal2 allactivenonfet active 20
+ defaultsideoverlap allm2 metal2 allactivenonfet active 15
+
+#metal2->poly
+ defaultoverlap     allm2 metal2 allpoly active 20
+ defaultsideoverlap allm2 metal2 allpoly active 20
+
+#metal2->metal1
+ defaultoverlap     allm2 metal2 allm1 metal1 37
+ defaultsideoverlap allm2 metal2 allm1 metal1 40
+
+
+#devices
+
+ device mosfet p pfet pdiff,pdc  nwell  VDD 
+ device mosfet n nfet ndiff,ndc  pwell  VSS
+
+ fetresis  pfet linear		40000
+ fetresis  pfet saturation	40000
+ fetresis  nfet linear		9000
+ fetresis  nfet saturation	9000
+
+
+
+ # Resistivity in milliohms per square
+
+##################device rsubcircuit rpp  polysilicon   *poly allnwell,allpsub error l=r_length w=r_width
+   
+ device rsubcircuit RNP mrp1 *poly l=l w=w
+ device rsubcircuit RPP  mrp2 *poly l=l w=w
+ device rsubcircuit RNDIFF mrp4 *ndiff   l=l w=w
+ device rsubcircuit RPDIFF mrp5 *pdiff   l=l w=w
+ 
+ device rsubcircuit RNW    nwell_res_area *nwell_pin_area   l=l w=w
+ 
+  
+end
+
+
+drc
+
+end
+
+router
+ 
+end
+
+#---------------------------------------------------------
+# Plowing (which doesn't work in Magic 7.5 right now. . .)
+#---------------------------------------------------------
+
+plowing
+
+end
+#---------------------------------------------------------------
+# No special plot layers defined (use default PNM color choices)
+#---------------------------------------------------------------
+
+plot
+
+end
+
+
+#########################################################################################################################
+#########################################################################################################################
+
+
+
+
+

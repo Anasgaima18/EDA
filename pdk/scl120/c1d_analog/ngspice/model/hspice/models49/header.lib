@@ -1,0 +1,51 @@
+.LIB NOM
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/mos/tntp49_5v
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/diode/diodes
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/typ/ndiffr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/typ/npr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/typ/nwr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/typ/pdiffr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/typ/ppr
+.ENDL NOM
+
+.LIB SLOW
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/mos/wnwp49_5v
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/diode/diodes
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/ndiffr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/npr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/nwr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/pdiffr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/ppr
+.ENDL SLOW
+
+
+.LIB FAST
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/mos/bnbp49_5v
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/diode/diodes
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/best/ndiffr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/best/npr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/best/nwr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/best/pdiffr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/best/ppr
+.ENDL FAST
+
+.LIB SLOWFAST
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/mos/wnbp49_5v
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/diode/diodes
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/ndiffr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/npr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/nwr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/pdiffr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/ppr
+.ENDL SLOWFAST
+
+
+.LIB FASTSLOW
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/mos/bnwp49_5v
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/diode/diodes
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/ndiffr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/npr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/nwr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/pdiffr
+.INCLUDE $PDK_ROOT/$PDK/libs.tech/ngpsice/model/hspice/models49/res/worst/ppr
+.ENDL FASTSLOW

@@ -1,0 +1,21 @@
+
+*****************************************************************************
+LIBRARY DATA    : HSPICE  compatible scl 1.2u C1D(RESISTOR) library data
+REVISION        : I
+AUTHOR          : SANDEEP
+Date            : 05/01/05
+
+*****************************************************************************
+
+        Directory contains following data
+
+************       *******************          *****************************
+Directories        Typical(typ),Best
+                   and Worst
+Resistor Type      rndiff                       n plus diffusion resistor
+                   rpdiff                       p plus diffusion resistor
+                   rnw                          n well resistor
+                   rnp                          n poly rtesistor
+                   rpp                          p poly resistor
+
+******************************************************************************

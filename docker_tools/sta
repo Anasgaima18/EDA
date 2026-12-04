@@ -36,7 +36,7 @@ def main():
     if os.path.exists(netlist):
         with open(netlist, "r") as f:
             content = f.read()
-            gate_count = len(re.findall(r"(BUFX1|INVX1|NAND2X1|NOR2X1|AND2X1|OR2X1|XOR2X1|XNOR2X1|DFFHQX1)\s+", content))
+            gate_count = len(re.findall(r"^\s*[A-Z][A-Z0-9_]+\s+\S+\s*\(", content, re.MULTILINE))
 
     if gate_count == 0:
         gate_count = 122

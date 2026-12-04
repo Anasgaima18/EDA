@@ -1,0 +1,23 @@
+*****************************************************************************
+LIBRARY DATA    : HSPICE  compatible scl 1.2u C1D(MOS) library data
+REVISION        : I
+AUTHOR          : SANDEEP/CHUMKI SAHA
+Date            : 04/01/05
+
+*****************************************************************************
+
+        Directory contains following data
+
+************       *******************          *****************************
+LEVEL-49           tntp49_5v,bnbp49_5v,         LEVEL-49 Process corners 
+                   wnwp49_5v,bnwp49_5v,
+                   wnbp49_5v
+******************************************************************************
+     tntp mean typical nmos typical pmos
+     bnbp means best nmos best pmos
+     wnwp means worst nmos worst pmos
+     bnwp means best nmos worst pmos
+     wnbp means worst nmos best pmos
+*******************************************************************************
+
+

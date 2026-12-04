@@ -48,3 +48,8 @@ Desktop.ini
 .idea/
 *.swp
 *.swo
+
+# Large VM/PDK archives
+VLSI-SCL-PDK-VM-WARE/
+*.ova
+*.zip

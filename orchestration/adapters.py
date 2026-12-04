@@ -174,14 +174,14 @@ class YosysSynthesisAdapter:
     def __init__(
         self,
         bin_dir: str = r"C:\eda_tools\yosys\bin",
-        scl_lib: str = os.path.abspath("pdk/scl120/scl120_stdcells.lib"),
-        scl_genlib: str = os.path.abspath("pdk/scl120/scl120_stdcells.genlib")
+        scl_lib: str = os.path.abspath("pdk/scl120/c1d_digital/c1d_core_typ.lib"),
+        scl_genlib: str = os.path.abspath("pdk/scl120/c1d_digital/c1d_core.genlib")
     ):
         win_yosys = os.path.join(bin_dir, "yosys.exe")
         self.yosys_exe = win_yosys if os.path.exists(win_yosys) else (shutil.which("yosys") or win_yosys)
         self.bin_dir = os.path.dirname(self.yosys_exe) or bin_dir
-        self.scl_lib = scl_lib if os.path.exists(scl_lib) else r"C:\eda_tools\scl120_stdcells.lib"
-        self.scl_genlib = scl_genlib if os.path.exists(scl_genlib) else r"C:\eda_tools\scl120_stdcells.genlib"
+        self.scl_lib = scl_lib if os.path.exists(scl_lib) else os.path.abspath("pdk/scl120/scl120_stdcells.lib")
+        self.scl_genlib = scl_genlib if os.path.exists(scl_genlib) else os.path.abspath("pdk/scl120/scl120_stdcells.genlib")
 
     def check_availability(self) -> Dict[str, Any]:
         available = bool(os.path.exists(self.yosys_exe) or shutil.which(self.yosys_exe))
@@ -222,29 +222,37 @@ class YosysSynthesisAdapter:
         json_stat_out = os.path.join(work_dir, f"{top_module}_stats.json")
         ys_script_path = os.path.join(work_dir, "synthesis.ys")
 
-        # Copy SCL 1.2um Liberty and behavioral Verilog cell models into work_dir (avoids spaces-in-path issues)
+        # Copy official SCL C1D Liberty, genlib, and behavioral Verilog models into work_dir
+        pdk_c1d = os.path.abspath("pdk/scl120/c1d_digital")
         pdk_dir = os.path.abspath("pdk/scl120")
-        local_lib = os.path.join(work_dir, "scl120_stdcells.lib")
-        local_sim_v = os.path.join(work_dir, "scl120_stdcells.v")
+        local_lib = os.path.join(work_dir, "c1d_core_typ.lib")
+        local_genlib = os.path.join(work_dir, "c1d_core.genlib")
+        local_sim_v = os.path.join(work_dir, "c1d.v")
         if os.path.exists(self.scl_lib):
             shutil.copy2(self.scl_lib, local_lib)
-        if os.path.exists(os.path.join(pdk_dir, "scl120_stdcells.v")):
+        if os.path.exists(self.scl_genlib):
+            shutil.copy2(self.scl_genlib, local_genlib)
+        if os.path.exists(os.path.join(pdk_c1d, "c1d.v")):
+            shutil.copy2(os.path.join(pdk_c1d, "c1d.v"), local_sim_v)
+        elif os.path.exists(os.path.join(pdk_dir, "scl120_stdcells.v")):
             shutil.copy2(os.path.join(pdk_dir, "scl120_stdcells.v"), local_sim_v)
 
         read_commands = "\n".join([f'read_verilog "{os.path.basename(vf)}"' for vf in verilog_files])
 
-        # Yosys synthesis script targeting real SCL 1.2µm Standard Cell Liberty Library
+        # Yosys synthesis script targeting official SCL 1.2µm C1D Standard Cell Library
+        abc_cmd = "abc -genlib c1d_core.genlib" if os.path.exists(local_genlib) else "abc -liberty c1d_core_typ.lib"
         ys_script = f"""
+read_liberty -lib c1d_core_typ.lib
 {read_commands}
 hierarchy -check -top {top_module}
 proc; opt; memory; opt; fsm; opt
 techmap; opt
-dfflibmap -liberty scl120_stdcells.lib
-abc -liberty scl120_stdcells.lib
+dfflibmap -liberty c1d_core_typ.lib
+{abc_cmd}
 opt_clean -purge
 write_verilog -noattr "{os.path.basename(netlist_out)}"
 write_json "{os.path.basename(json_stat_out)}"
-stat -liberty scl120_stdcells.lib
+stat -liberty c1d_core_typ.lib
 """
         with open(ys_script_path, "w", newline="\n") as f:
             f.write(ys_script)
@@ -298,7 +306,7 @@ read_verilog "{os.path.basename(verilog_files[0])}"
 prep -top {top_module}
 design -stash gold
 
-read_verilog scl120_stdcells.v
+read_liberty -lib c1d_core_typ.lib
 read_verilog "{os.path.basename(netlist_out)}"
 prep -top {top_module}
 flatten
